@@ -25,7 +25,7 @@ def db(client):
 
 def test_otp_sign_in_creates_user_and_session(client):
     me = login(client)
-    assert me == {"email": "owner@example.test", "locale": "en", "business": None, "has_demo": False}
+    assert me == {"email": "owner@example.test", "locale": "en", "business": None, "has_demo": False, "ca_clients": 0}
     assert client.get("/api/v1/me").json()["email"] == "owner@example.test"
     msg = client.email.sent[-1]
     assert "10 minutes" in msg.body and msg.to == ("owner@example.test",)
@@ -275,8 +275,13 @@ def test_check_via_api_equals_the_golden_engine_report(client):
     _load_purchase_golden(client)
     report = client.post("/api/v1/months/2026-10/check").json()
     expected = json.loads(json.dumps(build_report("2026-10-purchases").to_dict(), ensure_ascii=False))
-    for key in ("run_id", "run_at", "disclaimer", "llm_used"):
+    for key in ("run_id", "run_at", "disclaimer", "llm_used", "summary"):
         report.pop(key)
+    for f in report["findings"]:
+        assert f.pop("text") and "explanation" in f
+        f.pop("explanation")
+    for n in report["not_checked"]:
+        assert n.pop("text")
     assert report == expected  # clock fixed at the golden as_of (15-11-2026)
     assert client.get("/api/v1/months/2026-10/report").json()["overall"] == "red"
     assert client.get("/api/v1/months").json()["months"][0]["last_check"]["overall"] == "red"

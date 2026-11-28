@@ -7,7 +7,7 @@ from typing import Iterator, Optional
 from fastapi import Depends, HTTPException, Request
 from sqlalchemy import select
 
-from gst.db.models import AuditLog, Business, Event, User
+from gst.db.models import AuditLog, Business, CALink, Event, User
 from gst.services.auth import user_for_token
 
 SESSION_COOKIE = "ns_session"
@@ -38,14 +38,39 @@ def get_user(request: Request, db=Depends(get_db)) -> User:
 
 
 def get_business(request: Request, user: User = Depends(get_user), db=Depends(get_db)) -> Business:
-    """The caller's real business, or their demo shop when ?demo=1. Every business-owned query starts here."""
+    """The business this request acts on. Every business-owned query starts here.
+
+    - default: the caller's own business (role "owner")
+    - ?demo=1: the caller's demo shop (role "owner")
+    - ?client=<id>: a client business, only through an ACTIVE CA link to the caller (role "ca", read-only
+      except marking returns filed)
+    """
+    client = request.query_params.get("client")
+    if client:
+        try:
+            client_id = int(client)
+        except ValueError:
+            raise HTTPException(404, detail="not_found")
+        link = db.execute(select(CALink).where(
+            CALink.business_id == client_id, CALink.ca_user_id == user.id, CALink.status == "active"
+        )).scalars().first()
+        if link is None:
+            raise HTTPException(404, detail="not_found")
+        request.state.role = "ca"
+        return db.get(Business, client_id)
     demo = request.query_params.get("demo") in {"1", "true"}
     business = db.execute(select(Business).where(
         Business.owner_user_id == user.id, Business.is_demo.is_(demo)
     )).scalars().first()
     if business is None:
         raise HTTPException(404 if demo else 409, detail="demo_not_loaded" if demo else "onboarding_required")
+    request.state.role = "owner"
     return business
+
+
+def require_owner(request: Request) -> None:
+    if getattr(request.state, "role", None) != "owner":
+        raise HTTPException(403, detail="read_only")
 
 
 def track(db, name: str, user_id: Optional[int], business_id: Optional[int], now: datetime, **props) -> None:

@@ -27,7 +27,7 @@ def demo_business(db, user: User):
     return db.execute(select(Business).where(Business.owner_user_id == user.id, Business.is_demo.is_(True))).scalars().first()
 
 
-def load_demo(db, rules, cipher: FileCipher, user: User, today, now, max_bytes: int):
+def load_demo(db, rules, cipher: FileCipher, user: User, today, now, max_bytes: int, explain_fn=None):
     spec = json.loads((DEMO_DIR / "inputs.json").read_text(encoding="utf-8"))
     old = demo_business(db, user)
     if old is not None:
@@ -56,7 +56,7 @@ def load_demo(db, rules, cipher: FileCipher, user: User, today, now, max_bytes: 
     confirm_mapping(db, cipher, up, proposal.mapping, now, remember=False)
     store_upload(db, cipher, business_id=business.id, month=month, kind="gstr2b", filename=spec["gstr2b"],
                  content=(DEMO_DIR / spec["gstr2b"]).read_bytes(), now=now, allow_test_2b=True, max_bytes=max_bytes)
-    run = run_month_checks(db, rules, cipher, business, month, today, now)
+    run = run_month_checks(db, rules, cipher, business, month, today, now, explain_fn=explain_fn)
     return business, month, run
 
 

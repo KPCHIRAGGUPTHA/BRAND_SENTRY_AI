@@ -14,6 +14,7 @@ from gst.parsers.manual import ManualEntryError, parse_gstr1_manual, parse_gstr3
 from gst.rules import DueDateOverride, Light, Period, ReturnType, RulesConfig, TurnoverBand
 from gst.security.crypto import FileCipher
 from gst.services.uploads import load_documents, uploads_for_month
+from gst.text.findings import return_line
 from gst.text.format import period_label
 
 BOARD_MONTHS = 6
@@ -51,6 +52,7 @@ def return_statuses(rules: RulesConfig, business: Business, period: Period, mont
         bar = next((f for f in findings if f.code == "C6_TIME_BAR"), None)
         out.append({
             "return_type": rtype.value, "light": status.light.value, "is_nil": nil, **status.facts,
+            "text": return_line(status.facts),
             "time_bar": bar.facts | {"light": bar.light.value} if bar else None,
         })
     return out
@@ -97,7 +99,8 @@ def parse_figures(gstr3b: Optional[dict], gstr1: Optional[dict]):
     return f3b, f1
 
 
-def run_month_checks(db, rules: RulesConfig, cipher: FileCipher, business: Business, month: Month, today: date, now):
+def run_month_checks(db, rules: RulesConfig, cipher: FileCipher, business: Business, month: Month, today: date, now,
+                     explain_fn=None):
     sales = purchases = gstr2b = None
     for upload in uploads_for_month(db, month.id):
         if upload.status != "ready":
@@ -116,8 +119,11 @@ def run_month_checks(db, rules: RulesConfig, cipher: FileCipher, business: Busin
         gstr1_is_nil=month.gstr1_is_nil, gstr3b_is_nil=month.gstr3b_is_nil, overrides=overrides(db),
     )
     report = run_checks(rules, BusinessProfile(business.name, business.gstin, TurnoverBand(business.turnover_band)), inputs, today)
+    data = report.to_dict()
+    if explain_fn is not None:
+        data["explanations"] = explain_fn(data)
     run = CheckRun(business_id=business.id, month_id=month.id, run_at=now, as_of=today, overall=report.overall.value,
-                   rules_version=report.rules_version, report=report.to_dict())
+                   rules_version=report.rules_version, report=data)
     db.add(run)
     db.flush()
     return run

@@ -10,11 +10,13 @@ from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from gst.api import routes_auth, routes_business, routes_months
+from gst.api import routes_auth, routes_business, routes_ca, routes_months, routes_share
 from gst.api.deps import get_db
 from gst.branding import PRODUCT_NAME
 from gst.clock import Clock
 from gst.db.models import Base
+from gst.explain.corpus import Corpus
+from gst.explain.llm import make_rewriter
 from gst.db.session import make_engine, make_session_factory
 from gst.notify.email import EmailBackend, make_email_backend
 from gst.notify.notifier import EmailNotifier, InAppNotifier
@@ -40,7 +42,8 @@ def migrate(url: str) -> None:
 
 
 def create_app(settings: Optional[Settings] = None, clock: Optional[Clock] = None,
-               email_backend: Optional[EmailBackend] = None, create_schema: bool = False) -> FastAPI:
+               email_backend: Optional[EmailBackend] = None, create_schema: bool = False,
+               corpus: Optional[Corpus] = None, rewriter=None) -> FastAPI:
     settings = settings or load_settings()
     app = FastAPI(title=f"{PRODUCT_NAME} API", version="0.1.0", docs_url="/api/docs", openapi_url="/api/openapi.json")
     engine = make_engine(settings.database_url)
@@ -55,6 +58,8 @@ def create_app(settings: Optional[Settings] = None, clock: Optional[Clock] = Non
     app.state.email_backend = email_backend or make_email_backend(settings.email_backend)
     app.state.cipher = FileCipher(settings.fernet_key)
     app.state.rules = default_rules()
+    app.state.corpus = corpus or Corpus.load()
+    app.state.rewriter = rewriter if rewriter is not None else make_rewriter(settings.llm_provider, settings.llm_api_key, settings.llm_model)
 
     @app.exception_handler(AuthError)
     def _auth_error(_request, exc: AuthError):
@@ -73,6 +78,8 @@ def create_app(settings: Optional[Settings] = None, clock: Optional[Clock] = Non
     api.include_router(routes_auth.me_router)
     api.include_router(routes_business.router)
     api.include_router(routes_months.router)
+    api.include_router(routes_share.router)
+    api.include_router(routes_ca.router)
 
     @api.get("/health")
     def health():

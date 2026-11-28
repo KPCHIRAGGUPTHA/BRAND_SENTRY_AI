@@ -3,10 +3,10 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from gst.api.deps import SESSION_COOKIE, audit, client_ip, get_db, get_user, track
-from gst.db.models import Business, Session, User
+from gst.db.models import Business, CALink, Session, User
 from gst.security.crypto import keyed_hash
 from gst.services.auth import request_code, verify_code
 
@@ -66,6 +66,8 @@ def me_view(db, user: User):
         "locale": user.locale,
         "business": {"id": real.id, "name": real.name} if real else None,
         "has_demo": any(b.is_demo for b in businesses),
+        "ca_clients": db.execute(select(func.count()).select_from(CALink).where(
+            CALink.ca_user_id == user.id, CALink.status == "active")).scalar_one(),
     }
 
 

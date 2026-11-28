@@ -8,6 +8,8 @@ GST_INTERNAL_SECRET shared secret for /internal/* (cron); internal routes are di
 GST_EMAIL_BACKEND  console | resend   (console until the domain is ready)
 GST_ALLOW_TEST_2B  1 to accept GSTR-2B uploads in the internal JSON test format (dev/demo only)
 GST_COOKIE_SECURE  1 to mark the session cookie Secure (default on in production)
+GST_PUBLIC_BASE_URL base URL used in links sent to people (default http://localhost:5180)
+GST_LLM_PROVIDER / GST_LLM_API_KEY / GST_LLM_MODEL  optional explanation rewording (off without a key)
 """
 from __future__ import annotations
 
@@ -60,6 +62,12 @@ class Settings:
     otp_requests_per_ip_per_hour: int = 20
     otp_verifies_per_ip_per_hour: int = 30
     session_days: int = 30
+    public_base_url: str = "http://localhost:5180"
+    share_link_days: int = 7
+    ca_invite_days: int = 14
+    llm_provider: str = "gemini"
+    llm_api_key: str = ""
+    llm_model: str = "gemini-2.5-flash"
     extra: dict = field(default_factory=dict)
 
     @property
@@ -89,4 +97,8 @@ def load_settings() -> Settings:
         email_backend=os.environ.get("GST_EMAIL_BACKEND", "console").strip().lower(),
         allow_test_2b=_flag("GST_ALLOW_TEST_2B", default=not production),
         cookie_secure=_flag("GST_COOKIE_SECURE", default=production),
+        public_base_url=os.environ.get("GST_PUBLIC_BASE_URL", "http://localhost:5180").rstrip("/"),
+        llm_provider=os.environ.get("GST_LLM_PROVIDER", "gemini").strip().lower(),
+        llm_api_key=os.environ.get("GST_LLM_API_KEY", "").strip(),
+        llm_model=os.environ.get("GST_LLM_MODEL", "gemini-2.5-flash").strip(),
     )

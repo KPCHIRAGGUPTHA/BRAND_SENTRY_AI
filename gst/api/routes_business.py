@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
-from gst.api.deps import audit, get_business, get_db, get_user, track
+from gst.api.deps import audit, get_business, get_db, get_user, require_owner, track
 from gst.db.models import Business, User, WaitlistEntry
 from gst.model import is_valid_gstin, normalize_gstin
 from gst.model.states import state_name
@@ -38,6 +38,7 @@ class BusinessPatch(BaseModel):
     ca_name: Optional[str] = Field(default=None, max_length=120)
     ca_email: Optional[str] = None
     ca_phone: Optional[str] = Field(default=None, max_length=20)
+    explanations_enabled: Optional[bool] = None
 
 
 def business_view(b: Business):
@@ -45,7 +46,7 @@ def business_view(b: Business):
         "id": b.id, "name": b.name, "gstin": b.gstin, "state_code": b.state_code, "state": state_name(b.state_code),
         "business_type": b.business_type, "turnover_band": b.turnover_band, "filing_frequency": b.filing_frequency,
         "ca_name": b.ca_name, "ca_email": b.ca_email, "ca_phone": b.ca_phone, "first_period": b.first_period,
-        "is_demo": b.is_demo,
+        "is_demo": b.is_demo, "explanations_enabled": b.explanations_enabled,
     }
 
 
@@ -104,14 +105,15 @@ def create_business(body: BusinessIn, request: Request, user: User = Depends(get
 
 
 @router.get("/business")
-def get_business_profile(business: Business = Depends(get_business)):
-    return business_view(business)
+def get_business_profile(request: Request, business: Business = Depends(get_business)):
+    return {**business_view(business), "role": request.state.role,
+            "llm_available": request.app.state.rewriter is not None}
 
 
 @router.patch("/business")
 def patch_business(body: BusinessPatch, request: Request, business: Business = Depends(get_business),
                    user: User = Depends(get_user), db=Depends(get_db)):
-    business = db.merge(business)
+    require_owner(request)
     if body.name is not None:
         business.name = body.name.strip()
     if body.turnover_band is not None:
@@ -122,6 +124,8 @@ def patch_business(body: BusinessPatch, request: Request, business: Business = D
         business.ca_email = _ca_email(body.ca_email)
     if body.ca_phone is not None:
         business.ca_phone = body.ca_phone.strip()
+    if body.explanations_enabled is not None:
+        business.explanations_enabled = body.explanations_enabled
     audit(db, request, "business_update", user.id, business.id)
     db.commit()
     return business_view(business)

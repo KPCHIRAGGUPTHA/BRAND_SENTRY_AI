@@ -8,8 +8,10 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Uplo
 from pydantic import BaseModel
 from sqlalchemy import select
 
-from gst.api.deps import audit, get_business, get_db, get_user, track
-from gst.branding import DISCLAIMER
+from gst.api.deps import audit, get_business, get_db, get_user, require_owner, track
+from gst.explain.explainer import explain_report
+from gst.services.report_view import build_view
+from gst.text.findings import return_line
 from gst.db.models import Business, Upload, User
 from gst.rules import Period, ReturnType
 from gst.services import demo as demo_service
@@ -38,10 +40,14 @@ def _period(request: Request, value: str) -> Period:
     return p
 
 
-def report_view(run) -> Optional[dict]:
-    if run is None:
-        return None
-    return {**run.report, "run_id": run.id, "run_at": run.run_at.isoformat() + "Z", "disclaimer": DISCLAIMER, "llm_used": False}
+def report_view(run, locale: str = "en") -> Optional[dict]:
+    return build_view(run, locale)
+
+
+def explainer_for(request: Request, business: Business):
+    s = request.app.state
+    rewriter = s.rewriter if business.explanations_enabled else None
+    return lambda report: explain_report(report, s.corpus, rewriter)
 
 
 @router.get("/months")
@@ -65,6 +71,8 @@ def month_detail(period: str, request: Request, business: Business = Depends(get
         "uploads": [upload_view(s.cipher, u, include_proposal=False) for u in (uploads_for_month(db, month.id) if month else [])],
         "report": report_view(latest_run(db, month)),
         "allow_test_2b": s.settings.allow_test_2b,
+        "role": request.state.role,
+        "business_name": business.name,
     }
 
 
@@ -111,6 +119,7 @@ class FiguresIn(BaseModel):
 @router.put("/months/{period}/figures")
 def put_figures(period: str, body: FiguresIn, request: Request, business: Business = Depends(get_business),
                 user: User = Depends(get_user), db=Depends(get_db)):
+    require_owner(request)
     s = request.app.state
     p = _period(request, period)
     try:
@@ -128,6 +137,7 @@ def put_figures(period: str, body: FiguresIn, request: Request, business: Busine
 @router.post("/months/{period}/uploads")
 async def upload_file(period: str, request: Request, kind: str = Form(...), file: UploadFile = File(...),
                       business: Business = Depends(get_business), user: User = Depends(get_user), db=Depends(get_db)):
+    require_owner(request)
     s = request.app.state
     p = _period(request, period)
     content = await file.read(s.settings.max_upload_bytes + 1)
@@ -161,6 +171,7 @@ class MappingIn(BaseModel):
 @router.post("/uploads/{upload_id}/mapping")
 def set_mapping(upload_id: int, body: MappingIn, request: Request, business: Business = Depends(get_business),
                 user: User = Depends(get_user), db=Depends(get_db)):
+    require_owner(request)
     s = request.app.state
     upload = confirm_mapping(db, s.cipher, _owned_upload(db, business, upload_id), body.mapping, s.clock.now_utc(),
                              remember=not business.is_demo)
@@ -172,6 +183,7 @@ def set_mapping(upload_id: int, body: MappingIn, request: Request, business: Bus
 @router.delete("/uploads/{upload_id}")
 def delete_upload(upload_id: int, request: Request, business: Business = Depends(get_business),
                   user: User = Depends(get_user), db=Depends(get_db)):
+    require_owner(request)
     db.delete(_owned_upload(db, business, upload_id))
     audit(db, request, "upload_delete", user.id, business.id, str(upload_id))
     db.commit()
@@ -181,6 +193,7 @@ def delete_upload(upload_id: int, request: Request, business: Business = Depends
 @router.post("/months/{period}/check")
 def run_check(period: str, request: Request, business: Business = Depends(get_business),
               user: User = Depends(get_user), db=Depends(get_db)):
+    require_owner(request)
     s = request.app.state
     p = _period(request, period)
     now = s.clock.now_utc()
@@ -188,7 +201,8 @@ def run_check(period: str, request: Request, business: Business = Depends(get_bu
     pending = [u.kind for u in uploads_for_month(db, month.id) if u.status != "ready"]
     if pending:
         raise HTTPException(409, detail="uploads_need_mapping")
-    run = run_month_checks(db, s.rules, s.cipher, business, month, s.clock.today_ist(), now)
+    run = run_month_checks(db, s.rules, s.cipher, business, month, s.clock.today_ist(), now,
+                           explain_fn=explainer_for(request, business))
     track(db, "check_run", user.id, business.id, now, overall=run.overall, demo=business.is_demo)
     audit(db, request, "check_run", user.id, business.id, str(p))
     db.commit()
@@ -213,7 +227,8 @@ def load_demo(request: Request, user: User = Depends(get_user), db=Depends(get_d
     s = request.app.state
     now = s.clock.now_utc()
     business, month, run = demo_service.load_demo(db, s.rules, s.cipher, user, s.clock.today_ist(), now,
-                                                  s.settings.max_upload_bytes)
+                                                  s.settings.max_upload_bytes,
+                                                  explain_fn=lambda report: explain_report(report, s.corpus, None))
     track(db, "demo_loaded", user.id, business.id, now)
     audit(db, request, "demo_load", user.id, business.id)
     db.commit()

@@ -87,6 +87,7 @@ class Business(Base):
     ca_email: Mapped[str] = mapped_column(String(254), default="")
     ca_phone: Mapped[str] = mapped_column(String(20), default="")
     first_period: Mapped[str] = mapped_column(String(7))
+    explanations_enabled: Mapped[bool] = mapped_column(Boolean, default=False)  # opt-in to AI rewording
     created_at: Mapped[datetime] = mapped_column(DateTime)
     months = relationship("Month", back_populates="business", cascade="all, delete-orphan")
 
@@ -212,3 +213,33 @@ class WaitlistEntry(Base):
     email: Mapped[str] = mapped_column(String(254))
     reason: Mapped[str] = mapped_column(String(24))
     created_at: Mapped[datetime] = mapped_column(DateTime)
+
+
+class CALink(Base):
+    """A CA's read-only access to a client business, created by the owner's invite."""
+
+    __tablename__ = "ca_links"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    business_id: Mapped[int] = mapped_column(ForeignKey("businesses.id", ondelete="CASCADE"), index=True)
+    ca_user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)
+    invite_email: Mapped[str] = mapped_column(String(254), default="")
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    status: Mapped[str] = mapped_column(String(12))  # invited | active | revoked
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+    expires_at: Mapped[datetime] = mapped_column(DateTime)
+    accepted_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+
+
+class ShareLink(Base):
+    """Expiring read-only link to one check report (PDF/Excel downloadable, raw registers not)."""
+
+    __tablename__ = "share_links"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    business_id: Mapped[int] = mapped_column(ForeignKey("businesses.id", ondelete="CASCADE"), index=True)
+    check_run_id: Mapped[int] = mapped_column(ForeignKey("check_runs.id", ondelete="CASCADE"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_by: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+    expires_at: Mapped[datetime] = mapped_column(DateTime)
+    revoked_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    views: Mapped[int] = mapped_column(Integer, default=0)
