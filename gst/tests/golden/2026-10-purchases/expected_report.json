@@ -297,6 +297,7 @@
       "facts": {
         "return_type": "GSTR1",
         "state": "FILED",
+        "filed_on": "2026-11-10",
         "due_date": "2026-11-11",
         "due_date_overridden": false,
         "days_late": 0,
@@ -318,6 +319,7 @@
       "facts": {
         "return_type": "GSTR3B",
         "state": "DUE_SOON",
+        "filed_on": null,
         "due_date": "2026-11-20",
         "due_date_overridden": false,
         "days_late": 0,

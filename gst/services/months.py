@@ -50,8 +50,7 @@ def return_statuses(rules: RulesConfig, business: Business, period: Period, mont
         status = findings[0]
         bar = next((f for f in findings if f.code == "C6_TIME_BAR"), None)
         out.append({
-            "return_type": rtype.value, "light": status.light.value, "filed_on": filed.isoformat() if filed else None,
-            "is_nil": nil, **status.facts,
+            "return_type": rtype.value, "light": status.light.value, "is_nil": nil, **status.facts,
             "time_bar": bar.facts | {"light": bar.light.value} if bar else None,
         })
     return out

@@ -35,6 +35,7 @@ def check_return_status(
     facts = {
         "return_type": return_type.value,
         "state": status.state,
+        "filed_on": filed_on.isoformat() if filed_on else None,
         "due_date": due.date.isoformat(),
         "due_date_overridden": due.overridden,
         "days_late": status.days_late,
