@@ -1,0 +1,57 @@
+"""Request dependencies: DB session, signed-in user, the caller's business (real or demo)."""
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Iterator, Optional
+
+from fastapi import Depends, HTTPException, Request
+from sqlalchemy import select
+
+from gst.db.models import AuditLog, Business, Event, User
+from gst.services.auth import user_for_token
+
+SESSION_COOKIE = "ns_session"
+
+
+def get_db(request: Request) -> Iterator:
+    db = request.app.state.session_factory()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+def client_ip(request: Request) -> str:
+    if request.app.state.settings.is_production:
+        forwarded = request.headers.get("x-forwarded-for", "")
+        if forwarded:
+            return forwarded.split(",")[0].strip()[:64]
+    return (request.client.host if request.client else "unknown")[:64]
+
+
+def get_user(request: Request, db=Depends(get_db)) -> User:
+    state = request.app.state
+    found = user_for_token(db, state.settings, state.clock, request.cookies.get(SESSION_COOKIE))
+    if found is None:
+        raise HTTPException(401, detail="not_signed_in")
+    return found[0]
+
+
+def get_business(request: Request, user: User = Depends(get_user), db=Depends(get_db)) -> Business:
+    """The caller's real business, or their demo shop when ?demo=1. Every business-owned query starts here."""
+    demo = request.query_params.get("demo") in {"1", "true"}
+    business = db.execute(select(Business).where(
+        Business.owner_user_id == user.id, Business.is_demo.is_(demo)
+    )).scalars().first()
+    if business is None:
+        raise HTTPException(404 if demo else 409, detail="demo_not_loaded" if demo else "onboarding_required")
+    return business
+
+
+def track(db, name: str, user_id: Optional[int], business_id: Optional[int], now: datetime, **props) -> None:
+    db.add(Event(name=name, user_id=user_id, business_id=business_id, props=props or None, at=now))
+
+
+def audit(db, request: Request, action: str, user_id: Optional[int], business_id: Optional[int], target: str = "") -> None:
+    db.add(AuditLog(user_id=user_id, business_id=business_id, action=action, target=target[:120],
+                    ip=client_ip(request), at=request.app.state.clock.now_utc()))
