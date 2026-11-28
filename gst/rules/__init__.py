@@ -5,8 +5,9 @@ from gst.rules.due_dates import (
     FilingStatus,
     due_date,
     filing_status,
+    ReminderSlot,
     pending_reminder,
-    reminder_dates,
+    reminder_schedule,
 )
 from gst.rules.config import RuleNotAvailable, RuleRef, RulesConfig, RulesConfigError, default_rules, load_rules
 from gst.rules.fees import (
@@ -25,5 +26,5 @@ __all__ = [
     "Period", "ReturnType", "RuleNotAvailable", "RuleRef", "RulesConfig", "RulesConfigError",
     "TimeBarStatus", "TurnoverBand", "default_rules", "due_date", "filing_status",
     "interest_if_excess_itc_utilised", "interest_on_late_payment", "late_fee", "load_rules",
-    "pending_reminder", "reminder_dates", "time_bar_status",
+    "ReminderSlot", "pending_reminder", "reminder_schedule", "time_bar_status",
 ]

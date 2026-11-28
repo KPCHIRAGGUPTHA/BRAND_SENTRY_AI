@@ -3,10 +3,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, timedelta
-from typing import Iterable, List, Optional, Sequence, Tuple
+from typing import Iterable, List, Optional, Sequence
 
 from gst.rules.config import RuleRef, RulesConfig
-from gst.rules.period import Period
+from gst.rules.period import Period, add_years
 from gst.rules.enums import DUE_DAY_KEY, Light, ReturnType
 
 
@@ -46,9 +46,14 @@ def due_date(
 ) -> DueDate:
     """Due date of a monthly return: a fixed day of the following month, unless overridden.
 
-    No automatic weekend/holiday shift (DECISIONS.md D16). If several overrides match, the latest
+    No automatic weekend/holiday shift (DECISIONS.md D16, TODO-VERIFY in gst_rules.yaml). If several overrides match, the latest
     date wins, since extensions only ever move a date later.
     """
+    if rules.value("due_date_weekend_holiday_shift", period):
+        raise NotImplementedError(
+            "gst_rules.yaml says due dates shift for weekends/holidays; that is not implemented. "
+            "Enter the shifted dates as due-date overrides instead."
+        )
     version = rules.version(DUE_DAY_KEY[return_type], period)
     statutory = period.next().day(int(version.value))
     matching = [o for o in overrides if o.return_type == return_type and o.period == period]
@@ -58,34 +63,86 @@ def due_date(
     return DueDate(return_type, period, statutory, statutory, None, RuleRef.of(version))
 
 
-def reminder_dates(rules: RulesConfig, due: DueDate) -> List[Tuple[int, date]]:
-    """(offset_days, send_date) pairs, earliest first, e.g. T-5, T-2, T-0."""
-    offsets = sorted({int(o) for o in rules.product["reminder_offsets_days"]}, reverse=True)
-    return [(o, due.date - timedelta(days=o)) for o in offsets]
+@dataclass(frozen=True)
+class ReminderSlot:
+    """One reminder, identified by its distance from the due date.
+
+    days_from_due is negative before the due date (T-5 = -5), 0 on it, positive after (T+1 = 1).
+    Store days_from_due to remember which reminders were sent.
+    """
+
+    days_from_due: int
+    send_on: date
+
+    @property
+    def overdue(self) -> bool:
+        return self.days_from_due > 0
+
+
+def _fixed_slots(rules: RulesConfig) -> List[int]:
+    before = {-int(o) for o in rules.product["reminder_offsets_days"]}
+    after = {int(o) for o in rules.product["overdue_reminder_days"]}
+    return sorted(before | after)
+
+
+def _latest_slot_reached(rules: RulesConfig, days_from_due: int) -> Optional[int]:
+    """Largest reminder slot <= days_from_due, including the weekly repeats after the last fixed one."""
+    fixed = _fixed_slots(rules)
+    reached = [s for s in fixed if s <= days_from_due]
+    if not reached:
+        return None
+    last_fixed = fixed[-1]
+    every = int(rules.product["overdue_repeat_every_days"])
+    if days_from_due > last_fixed and every > 0:
+        repeats = (days_from_due - last_fixed) // every
+        if repeats:
+            return last_fixed + repeats * every
+    return reached[-1]
+
+
+def reminder_schedule(rules: RulesConfig, due: DueDate, through: date) -> List[ReminderSlot]:
+    """Every reminder slot from the first one up to and including `through`, earliest first.
+
+    Default: T-5, T-2, T-0, then overdue T+1, T+3, T+7, then every 7 days until filed.
+    """
+    slots: List[ReminderSlot] = []
+    fixed = _fixed_slots(rules)
+    for s in fixed:
+        send_on = due.date + timedelta(days=s)
+        if send_on <= through:
+            slots.append(ReminderSlot(s, send_on))
+    every = int(rules.product["overdue_repeat_every_days"])
+    if every > 0:
+        s = fixed[-1] + every
+        while due.date + timedelta(days=s) <= through:
+            slots.append(ReminderSlot(s, due.date + timedelta(days=s)))
+            s += every
+    return slots
 
 
 def pending_reminder(
     rules: RulesConfig,
     due: DueDate,
     as_of: date,
-    sent_offsets: Sequence[int] = (),
+    sent_slots: Sequence[int] = (),
     filed: bool = False,
-) -> Optional[int]:
-    """The single reminder offset to send today, or None.
+) -> Optional[ReminderSlot]:
+    """The single reminder to send today, or None.
 
-    If the daily job missed a day, only the most recent unsent reminder is sent (never a burst).
-    Nothing is sent once the return is filed or the due date has passed.
+    - Nothing once the return is marked filed.
+    - Overdue reminders continue weekly until it is filed, and stop once the 3-year time bar has
+      passed (the return can no longer be filed; the time-bar warning takes over).
+    - If the daily job missed days, only the most recent unsent slot is sent (never a burst).
     """
-    if filed or as_of > due.date:
+    if filed:
         return None
-    reached = [o for o, send_on in reminder_dates(rules, due) if send_on <= as_of]
-    if not reached:
+    bar = rules.version("return_time_bar", due.period).value
+    if as_of > add_years(due.date, int(bar["years"])):
         return None
-    latest = min(reached)  # smallest offset = closest to the due date
-    sent = {int(o) for o in sent_offsets}
-    if latest in sent:
+    latest = _latest_slot_reached(rules, (as_of - due.date).days)
+    if latest is None or latest in {int(x) for x in sent_slots}:
         return None
-    return latest
+    return ReminderSlot(latest, due.date + timedelta(days=latest))
 
 
 @dataclass(frozen=True)

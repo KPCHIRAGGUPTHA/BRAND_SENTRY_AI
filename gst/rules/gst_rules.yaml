@@ -16,7 +16,7 @@
 # product.* values are product choices (reminder timing, warning windows), not law.
 
 schema_version: 1
-rules_version: "2026-11-28.1"
+rules_version: "2026-11-28.2"
 
 legal:
   gstr1_due_day:
@@ -38,6 +38,18 @@ legal:
         source_url: null
         verified_on: null
         todo: "TODO-VERIFY: confirm 20th for monthly (non-QRMP) filers; add source URL."
+
+  due_date_weekend_holiday_shift:
+    description: >
+      Whether a due date falling on a weekend or public holiday moves automatically. Assumed false:
+      due dates change only by government notification, entered as admin due-date overrides.
+    versions:
+      - value: false
+        effective_from: "2017-07"
+        source_ref: "Assumption: no automatic shift under the CGST Act/Rules; extensions come by notification"
+        source_url: null
+        verified_on: null
+        todo: "TODO-VERIFY: confirm the portal does not auto-extend due dates that fall on Sundays/holidays."
 
   gstr3b_late_fee:
     description: >
@@ -146,6 +158,9 @@ legal:
 product:
   # Days before the due date on which to send a reminder (T-5, T-2, T-0).
   reminder_offsets_days: [5, 2, 0]
+  # Days after the due date for overdue reminders (T+1, T+3, T+7), then every N days until filed.
+  overdue_reminder_days: [1, 3, 7]
+  overdue_repeat_every_days: 7
   # An unfiled return is shown yellow when it is due within this many days.
   due_soon_days: 5
   # Time-bar warning windows (days before last_day_to_file).

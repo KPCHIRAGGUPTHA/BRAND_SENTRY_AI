@@ -23,6 +23,7 @@ SUPPORTED_SCHEMA_VERSION = 1
 REQUIRED_LEGAL_KEYS = (
     "gstr1_due_day",
     "gstr3b_due_day",
+    "due_date_weekend_holiday_shift",
     "gstr1_late_fee",
     "gstr3b_late_fee",
     "interest_late_payment_rate_pct",
@@ -33,6 +34,8 @@ REQUIRED_LEGAL_KEYS = (
 )
 REQUIRED_PRODUCT_KEYS = (
     "reminder_offsets_days",
+    "overdue_reminder_days",
+    "overdue_repeat_every_days",
     "due_soon_days",
     "time_bar_red_within_days",
     "time_bar_yellow_within_days",

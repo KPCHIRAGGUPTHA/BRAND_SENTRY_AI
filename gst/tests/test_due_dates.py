@@ -12,7 +12,7 @@ from gst.rules import (
     due_date,
     filing_status,
     pending_reminder,
-    reminder_dates,
+    reminder_schedule,
 )
 from gst.rules.period import add_years
 
@@ -112,34 +112,98 @@ def test_due_date_carries_rule_reference(rules):
 
 
 # --- Reminders --------------------------------------------------------------
+# October 2026 GSTR-3B is due 20 Nov 2026.
 
-def test_reminder_dates_are_t5_t2_t0(rules):
+def slots(schedule):
+    return [(r.days_from_due, r.send_on) for r in schedule]
+
+
+def test_schedule_before_and_after_due_date(rules):
     d = due_date(rules, R3B, OCT_2026)
-    assert reminder_dates(rules, d) == [
-        (5, date(2026, 11, 15)),
-        (2, date(2026, 11, 18)),
+    assert slots(reminder_schedule(rules, d, date(2026, 12, 11))) == [
+        (-5, date(2026, 11, 15)),
+        (-2, date(2026, 11, 18)),
         (0, date(2026, 11, 20)),
+        (1, date(2026, 11, 21)),
+        (3, date(2026, 11, 23)),
+        (7, date(2026, 11, 27)),
+        (14, date(2026, 12, 4)),
+        (21, date(2026, 12, 11)),
     ]
+
+
+def test_schedule_stops_at_through_date(rules):
+    d = due_date(rules, R3B, OCT_2026)
+    assert slots(reminder_schedule(rules, d, date(2026, 11, 17))) == [(-5, date(2026, 11, 15))]
+    assert reminder_schedule(rules, d, date(2026, 11, 14)) == []
+
+
+def test_slot_overdue_flag(rules):
+    d = due_date(rules, R3B, OCT_2026)
+    flags = {r.days_from_due: r.overdue for r in reminder_schedule(rules, d, date(2026, 11, 23))}
+    assert flags == {-5: False, -2: False, 0: False, 1: True, 3: True}
 
 
 @pytest.mark.parametrize(
     "as_of, sent, filed, expected",
     [
-        (date(2026, 11, 14), [], False, None),     # before T-5
-        (date(2026, 11, 15), [], False, 5),        # T-5
-        (date(2026, 11, 15), [5], False, None),    # already sent
-        (date(2026, 11, 17), [5], False, None),    # between reminders
-        (date(2026, 11, 18), [5], False, 2),       # T-2
-        (date(2026, 11, 20), [5, 2], False, 0),    # T-0
-        (date(2026, 11, 20), [5, 2, 0], False, None),
-        (date(2026, 11, 19), [], False, 2),        # cron missed T-5: only the latest is sent
-        (date(2026, 11, 18), [], True, None),      # filed: no reminders
-        (date(2026, 11, 21), [], False, None),     # past due: no reminder (overdue status instead)
+        (date(2026, 11, 14), [], False, None),             # before T-5
+        (date(2026, 11, 15), [], False, -5),               # T-5
+        (date(2026, 11, 15), [-5], False, None),           # already sent
+        (date(2026, 11, 17), [-5], False, None),           # between reminders
+        (date(2026, 11, 18), [-5], False, -2),             # T-2
+        (date(2026, 11, 20), [-5, -2], False, 0),          # T-0
+        (date(2026, 11, 20), [-5, -2, 0], False, None),
+        (date(2026, 11, 19), [], False, -2),               # cron missed T-5: only the latest
+        (date(2026, 11, 18), [], True, None),              # filed: no reminders
+        (date(2026, 11, 21), [-5, -2, 0], False, 1),       # T+1 overdue
+        (date(2026, 11, 22), [-5, -2, 0, 1], False, None),
+        (date(2026, 11, 23), [1], False, 3),               # T+3
+        (date(2026, 11, 27), [1, 3], False, 7),            # T+7
+        (date(2026, 12, 3), [1, 3, 7], False, None),       # between T+7 and T+14
+        (date(2026, 12, 4), [1, 3, 7], False, 14),         # weekly
+        (date(2026, 12, 11), [14], False, 21),
+        (date(2026, 12, 15), [14], False, 21),             # missed T+21 by 4 days: still sent once
+        (date(2026, 12, 15), [14, 21], False, None),
+        (date(2027, 3, 5), [], False, 105),                # T+105 = 15 weekly steps after T+0
+        (date(2026, 12, 4), [], True, None),               # filed stops overdue reminders
     ],
 )
 def test_pending_reminder(rules, as_of, sent, filed, expected):
     d = due_date(rules, R3B, OCT_2026)
-    assert pending_reminder(rules, d, as_of, sent, filed) == expected
+    r = pending_reminder(rules, d, as_of, sent, filed)
+    assert (r.days_from_due if r else None) == expected
+    if r:
+        assert r.send_on <= as_of
+
+
+def test_reminders_stop_after_time_bar(rules):
+    d = due_date(rules, R3B, OCT_2026)  # last day to file 20 Nov 2029
+    assert pending_reminder(rules, d, date(2029, 11, 20), []) is not None
+    assert pending_reminder(rules, d, date(2029, 11, 21), []) is None
+
+
+def test_overdue_reminders_follow_an_extended_due_date(rules):
+    ov = DueDateOverride(R3B, Period(2026, 3), date(2026, 4, 21), MARCH_2026_SOURCE)
+    d = due_date(rules, R3B, Period(2026, 3), [ov])
+    assert pending_reminder(rules, d, date(2026, 4, 21), [-5, -2]).days_from_due == 0
+    assert pending_reminder(rules, d, date(2026, 4, 22), [-5, -2, 0]).send_on == date(2026, 4, 22)
+
+
+def test_weekend_shift_flag_is_unverified_and_off(rules):
+    v = rules.version("due_date_weekend_holiday_shift", OCT_2026)
+    assert v.value is False and not v.verified and "TODO-VERIFY" in v.todo
+
+
+def test_weekend_shift_on_is_refused_not_silently_ignored(rules):
+    import dataclasses
+
+    old = rules.legal["due_date_weekend_holiday_shift"][0]
+    legal = dict(rules.legal)
+    legal["due_date_weekend_holiday_shift"] = (dataclasses.replace(old, value=True),)
+    shifted = dataclasses.replace(rules, legal=legal)
+    with pytest.raises(NotImplementedError):
+        due_date(shifted, R3B, OCT_2026)
 
 
 # --- Filing status ----------------------------------------------------------
