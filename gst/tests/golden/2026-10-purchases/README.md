@@ -19,9 +19,11 @@ Sri Ganesh Stores (Karnataka, GSTIN 29AAAAA0001A1ZX), as of 15-11-2026. GSTR-1 f
 | Not in books | — | Z/450 accepted | C4_NOT_IN_BOOKS; still counts as available ITC |
 | Wrong head on invoice | K-55 CGST+SGST ₹2,700 ×2 | IGST ₹5,400 | exact match + C7_INVOICE_HEAD_MISMATCH |
 | Reverse charge | LS/12 RCM | LS/12 RCM | left out of matching and 4A(5) ITC; 3.1(d) agrees, so no RCM gap |
+| Supplier credit note not booked | — | SLT/CN/02 credit note, ₹180 CGST + ₹180 SGST | C4_CREDIT_NOTE_NOT_IN_BOOKS ₹360 — 🔴 because 1.83% of books ITC ≥ 1%; reduces available ITC |
 
-**C2 arithmetic.** Available ITC (accepted, non-RCM): IGST ₹13,320, CGST ₹1,440, SGST ₹1,440 (total ₹16,200).
-GSTR-3B 4A(5) claimed: IGST ₹7,920, CGST ₹5,140, SGST ₹5,140 — i.e. K-55's ₹5,400 moved from IGST to CGST+SGST, plus ₹1,000 extra on each of CGST and SGST.
-→ C7_ITC_HEAD_MISMATCH ₹5,400 (33.33% of available) and C2_EXCESS_ITC ₹1,000 CGST + ₹1,000 SGST (12.35%). No interest figure, because 3B isn't filed.
+**C2 arithmetic.** Available ITC (accepted, non-RCM, credit notes negative): IGST ₹13,320, CGST ₹1,440 − ₹180 = ₹1,260, SGST ₹1,260 (total ₹15,840).
+GSTR-3B 4A(5) claimed (the CA worked from the books, which don't have SLT/CN/02): IGST ₹7,920, CGST ₹5,140, SGST ₹5,140 — i.e. K-55's ₹5,400 moved from IGST to CGST+SGST, ₹1,000 extra on each of CGST and SGST, and the unbooked credit note's ₹180 + ₹180 not reversed.
+Gap (claimed − available): IGST −₹5,400, CGST +₹3,880, SGST +₹3,880.
+→ C7_ITC_HEAD_MISMATCH ₹5,400 (34.09% of available), and C2_EXCESS_ITC ₹1,180 CGST + ₹1,180 SGST = ₹2,360 (14.90%), which is the planted ₹2,000 plus the ₹360 credit note. No interest figure, because 3B isn't filed.
 
 Books ITC base for C3 (non-RCM, registered suppliers, credit notes negative): ₹19,710.08.

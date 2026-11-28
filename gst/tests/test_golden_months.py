@@ -66,7 +66,7 @@ def test_golden_month(month):
     expected = json.loads((GOLDEN / month / "expected_report.json").read_text(encoding="utf-8"))
     actual = json.loads(json.dumps(build_report(month).to_dict(), ensure_ascii=False))
     # Compare piece by piece first so a failure points at the finding that differs.
-    for key in ("period", "as_of", "rules_version", "overall", "inputs_used", "skipped", "match_summary"):
+    for key in ("period", "as_of", "rules_version", "overall", "inputs_used", "not_checked", "match_summary"):
         assert actual[key] == expected[key], f"{month}: {key}"
     assert [(f["check_id"], f["code"]) for f in actual["findings"]] == [(f["check_id"], f["code"]) for f in expected["findings"]]
     for got, want in zip(actual["findings"], expected["findings"]):

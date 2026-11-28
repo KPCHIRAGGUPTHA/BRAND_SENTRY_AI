@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections import OrderedDict
 from typing import Dict, Iterable, List, Sequence, Tuple
 
-from gst.checks.findings import Finding, gap_light
+from gst.checks.findings import Finding, gap_light, percent
 from gst.checks.matcher import PROBABLE, MatchResult, doc_2b_dict, match_documents
 from gst.model import DocType, Document, Gstr2b, ImsStatus, TaxAmounts
 from gst.rules import Light, Period, RulesConfig
@@ -82,7 +82,21 @@ def check_invoices(
                                     items=[{"books": p.books.to_dict(), "gstr2b": doc_2b_dict(p.gstr2b)} for p in pairs]))
 
     # C4: in 2B, not in books. A row you rejected in IMS and don't have in your books is consistent.
-    extra = [d for d in result.unmatched_2b if d.ims_status is not ImsStatus.REJECTED]
+    not_in_books = [d for d in result.unmatched_2b if d.ims_status is not ImsStatus.REJECTED]
+
+    # A supplier credit note you haven't booked: the supplier reduced tax, so your ITC must come down too.
+    # If 3B claims ITC per your books, it will exceed 2B (DRC-01C risk). Graded like C3.
+    credit_notes = [d for d in not_in_books if d.doc_type is DocType.CREDIT_NOTE]
+    if credit_notes:
+        amount = sum(d.tax.total for d in credit_notes)
+        findings.append(Finding(
+            "C4", "C4_CREDIT_NOTE_NOT_IN_BOOKS", gap_light(rules, amount, books_itc), amount_paise=amount,
+            by_head_paise={h: v for h, v in TaxAmounts.sum(d.tax for d in credit_notes).heads().items() if v},
+            items=[doc_2b_dict(d) for d in credit_notes],
+            facts={"base_paise": books_itc, "pct": percent(amount, books_itc)},
+        ))
+
+    extra = [d for d in not_in_books if d.doc_type is not DocType.CREDIT_NOTE]
     if extra:
         findings.append(Finding("C4", "C4_NOT_IN_BOOKS", Light.YELLOW, amount_paise=sum(d.tax.total for d in extra),
                                 items=[doc_2b_dict(d) for d in extra]))

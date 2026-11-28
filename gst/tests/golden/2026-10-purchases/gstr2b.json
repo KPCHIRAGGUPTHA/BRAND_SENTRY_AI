@@ -18,6 +18,7 @@
     {"party_gstin": "29KKKKK0010K1ZB", "party_name": "Hubli Plastics", "doc_number": "P-901", "doc_date": "2026-10-16", "taxable_paise": 250000, "tax": {"CGST": 22500, "SGST": 22500}, "ims_status": "rejected"},
     {"party_gstin": "06GGGGG0007G1ZH", "party_name": "Gurgaon Traders", "doc_number": "X-1", "doc_date": "2026-10-02", "taxable_paise": 900000, "tax": {"IGST": 162000}, "ims_status": "rejected"},
     {"party_gstin": "24JJJJJ0009J1ZN", "party_name": "Ahmedabad Textiles", "doc_number": "Z/450", "doc_date": "2026-10-25", "taxable_paise": 1500000, "tax": {"IGST": 270000}},
-    {"party_gstin": "29LLLLL0011L1Z1", "party_name": "Rao & Associates", "doc_number": "LS/12", "doc_date": "2026-10-14", "taxable_paise": 1000000, "tax": {"CGST": 90000, "SGST": 90000}, "reverse_charge": true}
+    {"party_gstin": "29LLLLL0011L1Z1", "party_name": "Rao & Associates", "doc_number": "LS/12", "doc_date": "2026-10-14", "taxable_paise": 1000000, "tax": {"CGST": 90000, "SGST": 90000}, "reverse_charge": true},
+    {"party_gstin": "29BBBBB0002B1ZN", "party_name": "Sri Lakshmi Traders", "doc_type": "credit_note", "doc_number": "SLT/CN/02", "doc_date": "2026-10-24", "taxable_paise": 200000, "tax": {"CGST": 18000, "SGST": 18000}}
   ]
 }

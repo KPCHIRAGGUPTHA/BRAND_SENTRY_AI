@@ -3,98 +3,379 @@
   "as_of": "2026-11-15",
   "rules_version": "2026-11-28.3",
   "overall": "red",
-  "inputs_used": ["gstr1", "gstr2b", "gstr3b", "purchase_register"],
-  "skipped": [],
-  "match_summary": {"exact": 9, "probable": 2, "unmatched_books": 2, "unmatched_2b": 2},
+  "inputs_used": [
+    "gstr1",
+    "gstr2b",
+    "gstr3b",
+    "purchase_register"
+  ],
+  "not_checked": [
+    {
+      "id": "ITC_IMPORTS",
+      "reason": "not_in_v1"
+    },
+    {
+      "id": "ITC_INWARD_RCM",
+      "reason": "not_in_v1"
+    },
+    {
+      "id": "ITC_ISD",
+      "reason": "not_in_v1"
+    }
+  ],
+  "match_summary": {
+    "exact": 9,
+    "probable": 2,
+    "unmatched_books": 2,
+    "unmatched_2b": 3
+  },
   "findings": [
     {
-      "check_id": "C2", "code": "C2_EXCESS_ITC", "light": "red", "amount_paise": 200000,
-      "by_head_paise": {"CGST": 100000, "SGST": 100000},
-      "facts": {"base_paise": 1620000, "pct": "12.35", "interest_if_utilised_paise": null}
+      "check_id": "C2",
+      "code": "C2_EXCESS_ITC",
+      "light": "red",
+      "amount_paise": 236000,
+      "by_head_paise": {
+        "CGST": 118000,
+        "SGST": 118000
+      },
+      "facts": {
+        "base_paise": 1584000,
+        "pct": "14.90",
+        "interest_if_utilised_paise": null
+      }
     },
     {
-      "check_id": "C3", "code": "C3_IMS_PENDING", "light": "yellow", "amount_paise": 108000,
+      "check_id": "C3",
+      "code": "C3_IMS_PENDING",
+      "light": "yellow",
+      "amount_paise": 108000,
       "items": [
         {
-          "books": {"doc_type": "invoice", "doc_number": "P-900", "doc_date": "2026-10-15", "party_gstin": "29KKKKK0010K1ZB", "taxable_paise": 600000, "tax": {"CGST": 54000, "SGST": 54000}, "row_ref": "purchases.csv:15"},
-          "gstr2b": {"doc_type": "invoice", "doc_number": "P-900", "doc_date": "2026-10-15", "party_gstin": "29KKKKK0010K1ZB", "taxable_paise": 600000, "tax": {"CGST": 54000, "SGST": 54000}, "row_ref": "gstr2b:10", "ims_status": "pending"}
+          "books": {
+            "doc_type": "invoice",
+            "doc_number": "P-900",
+            "doc_date": "2026-10-15",
+            "party_gstin": "29KKKKK0010K1ZB",
+            "taxable_paise": 600000,
+            "tax": {
+              "CGST": 54000,
+              "SGST": 54000
+            },
+            "row_ref": "purchases.csv:15"
+          },
+          "gstr2b": {
+            "doc_type": "invoice",
+            "doc_number": "P-900",
+            "doc_date": "2026-10-15",
+            "party_gstin": "29KKKKK0010K1ZB",
+            "taxable_paise": 600000,
+            "tax": {
+              "CGST": 54000,
+              "SGST": 54000
+            },
+            "row_ref": "gstr2b:10",
+            "ims_status": "pending"
+          }
         }
       ]
     },
     {
-      "check_id": "C3", "code": "C3_IMS_REJECTED", "light": "red", "amount_paise": 45000,
+      "check_id": "C3",
+      "code": "C3_IMS_REJECTED",
+      "light": "red",
+      "amount_paise": 45000,
       "items": [
         {
-          "books": {"doc_type": "invoice", "doc_number": "P-901", "doc_date": "2026-10-16", "party_gstin": "29KKKKK0010K1ZB", "taxable_paise": 250000, "tax": {"CGST": 22500, "SGST": 22500}, "row_ref": "purchases.csv:16"},
-          "gstr2b": {"doc_type": "invoice", "doc_number": "P-901", "doc_date": "2026-10-16", "party_gstin": "29KKKKK0010K1ZB", "taxable_paise": 250000, "tax": {"CGST": 22500, "SGST": 22500}, "row_ref": "gstr2b:11", "ims_status": "rejected"}
+          "books": {
+            "doc_type": "invoice",
+            "doc_number": "P-901",
+            "doc_date": "2026-10-16",
+            "party_gstin": "29KKKKK0010K1ZB",
+            "taxable_paise": 250000,
+            "tax": {
+              "CGST": 22500,
+              "SGST": 22500
+            },
+            "row_ref": "purchases.csv:16"
+          },
+          "gstr2b": {
+            "doc_type": "invoice",
+            "doc_number": "P-901",
+            "doc_date": "2026-10-16",
+            "party_gstin": "29KKKKK0010K1ZB",
+            "taxable_paise": 250000,
+            "tax": {
+              "CGST": 22500,
+              "SGST": 22500
+            },
+            "row_ref": "gstr2b:11",
+            "ims_status": "rejected"
+          }
         }
       ]
     },
     {
-      "check_id": "C3", "code": "C3_MISSING_IN_2B", "light": "red", "amount_paise": 216000,
+      "check_id": "C3",
+      "code": "C3_MISSING_IN_2B",
+      "light": "red",
+      "amount_paise": 216000,
       "items": [
         {
-          "supplier_gstin": "29BBBBB0002B1ZN", "supplier_name": "Sri Lakshmi Traders", "tax_paise": 72000,
+          "supplier_gstin": "29BBBBB0002B1ZN",
+          "supplier_name": "Sri Lakshmi Traders",
+          "tax_paise": 72000,
           "docs": [
-            {"doc_type": "invoice", "doc_number": "SLT/003", "doc_date": "2026-10-28", "party_gstin": "29BBBBB0002B1ZN", "taxable_paise": 400000, "tax": {"CGST": 36000, "SGST": 36000}, "row_ref": "purchases.csv:6"}
+            {
+              "doc_type": "invoice",
+              "doc_number": "SLT/003",
+              "doc_date": "2026-10-28",
+              "party_gstin": "29BBBBB0002B1ZN",
+              "taxable_paise": 400000,
+              "tax": {
+                "CGST": 36000,
+                "SGST": 36000
+              },
+              "row_ref": "purchases.csv:6"
+            }
           ],
           "chase_text": "Hello Sri Lakshmi Traders, this is Sri Ganesh Stores (GSTIN 29AAAAA0001A1ZX). These invoices are in our books but not in our GSTR-2B for October 2026: SLT/003 dated 28-10-2026 (tax ₹720). Please report or correct them in your GSTR-1 so we can claim the input tax credit. Thank you."
         },
         {
-          "supplier_gstin": "29DDDDD0004D1Z3", "supplier_name": "Deepa Electricals", "tax_paise": 144000,
+          "supplier_gstin": "29DDDDD0004D1Z3",
+          "supplier_name": "Deepa Electricals",
+          "tax_paise": 144000,
           "docs": [
-            {"doc_type": "invoice", "doc_number": "101", "doc_date": "2026-10-05", "party_gstin": "29DDDDD0004D1Z3", "taxable_paise": 800000, "tax": {"CGST": 72000, "SGST": 72000}, "row_ref": "purchases.csv:11"}
+            {
+              "doc_type": "invoice",
+              "doc_number": "101",
+              "doc_date": "2026-10-05",
+              "party_gstin": "29DDDDD0004D1Z3",
+              "taxable_paise": 800000,
+              "tax": {
+                "CGST": 72000,
+                "SGST": 72000
+              },
+              "row_ref": "purchases.csv:11"
+            }
           ],
           "chase_text": "Hello Deepa Electricals, this is Sri Ganesh Stores (GSTIN 29AAAAA0001A1ZX). These invoices are in our books but not in our GSTR-2B for October 2026: 101 dated 05-10-2026 (tax ₹1,440). Please report or correct them in your GSTR-1 so we can claim the input tax credit. Thank you."
         }
       ],
-      "facts": {"base_paise": 1971008}
+      "facts": {
+        "base_paise": 1971008
+      }
     },
     {
-      "check_id": "C3", "code": "C3_PROBABLE_MATCH", "light": "yellow", "amount_paise": 198000,
+      "check_id": "C3",
+      "code": "C3_PROBABLE_MATCH",
+      "light": "yellow",
+      "amount_paise": 198000,
       "items": [
         {
-          "books": {"doc_type": "invoice", "doc_number": "102", "doc_date": "2026-10-01", "party_gstin": "27CCCCC0003C1ZH", "taxable_paise": 700000, "tax": {"IGST": 126000}, "row_ref": "purchases.csv:9"},
-          "gstr2b": {"doc_type": "invoice", "doc_number": "102", "doc_date": "2026-10-09", "party_gstin": "27CCCCC0003C1ZH", "taxable_paise": 700000, "tax": {"IGST": 126000}, "row_ref": "gstr2b:5", "ims_status": "accepted"},
-          "reasons": ["date_differs"],
-          "date_diff_days": 8, "taxable_diff_paise": 0, "tax_diff_paise": 0
+          "books": {
+            "doc_type": "invoice",
+            "doc_number": "102",
+            "doc_date": "2026-10-01",
+            "party_gstin": "27CCCCC0003C1ZH",
+            "taxable_paise": 700000,
+            "tax": {
+              "IGST": 126000
+            },
+            "row_ref": "purchases.csv:9"
+          },
+          "gstr2b": {
+            "doc_type": "invoice",
+            "doc_number": "102",
+            "doc_date": "2026-10-09",
+            "party_gstin": "27CCCCC0003C1ZH",
+            "taxable_paise": 700000,
+            "tax": {
+              "IGST": 126000
+            },
+            "row_ref": "gstr2b:5",
+            "ims_status": "accepted"
+          },
+          "reasons": [
+            "date_differs"
+          ],
+          "date_diff_days": 8,
+          "taxable_diff_paise": 0,
+          "tax_diff_paise": 0
         },
         {
-          "books": {"doc_type": "invoice", "doc_number": "AB/78", "doc_date": "2026-09-20", "party_gstin": "29HHHHH0008H1ZZ", "taxable_paise": 400000, "tax": {"CGST": 36000, "SGST": 36000}, "row_ref": "purchases.csv:14"},
-          "gstr2b": {"doc_type": "invoice", "doc_number": "AB/78A", "doc_date": "2026-09-20", "party_gstin": "29HHHHH0008H1ZZ", "taxable_paise": 400000, "tax": {"CGST": 36000, "SGST": 36000}, "row_ref": "gstr2b:9", "ims_status": "accepted", "is_amendment": true, "original_doc_number": "AB/78"},
-          "reasons": ["number_amended"],
-          "date_diff_days": 0, "taxable_diff_paise": 0, "tax_diff_paise": 0
+          "books": {
+            "doc_type": "invoice",
+            "doc_number": "AB/78",
+            "doc_date": "2026-09-20",
+            "party_gstin": "29HHHHH0008H1ZZ",
+            "taxable_paise": 400000,
+            "tax": {
+              "CGST": 36000,
+              "SGST": 36000
+            },
+            "row_ref": "purchases.csv:14"
+          },
+          "gstr2b": {
+            "doc_type": "invoice",
+            "doc_number": "AB/78A",
+            "doc_date": "2026-09-20",
+            "party_gstin": "29HHHHH0008H1ZZ",
+            "taxable_paise": 400000,
+            "tax": {
+              "CGST": 36000,
+              "SGST": 36000
+            },
+            "row_ref": "gstr2b:9",
+            "ims_status": "accepted",
+            "is_amendment": true,
+            "original_doc_number": "AB/78"
+          },
+          "reasons": [
+            "number_amended"
+          ],
+          "date_diff_days": 0,
+          "taxable_diff_paise": 0,
+          "tax_diff_paise": 0
         }
       ]
     },
     {
-      "check_id": "C4", "code": "C4_NOT_IN_BOOKS", "light": "yellow", "amount_paise": 270000,
-      "items": [
-        {"doc_type": "invoice", "doc_number": "Z/450", "doc_date": "2026-10-25", "party_gstin": "24JJJJJ0009J1ZN", "taxable_paise": 1500000, "tax": {"IGST": 270000}, "row_ref": "gstr2b:13", "ims_status": "accepted"}
-      ]
-    },
-    {
-      "check_id": "C6", "code": "C6_FILING_STATUS", "light": "green", "amount_paise": 0,
-      "facts": {"return_type": "GSTR1", "state": "FILED", "due_date": "2026-11-11", "due_date_overridden": false, "days_late": 0, "days_left": null, "late_fee_paise": 0, "late_fee_capped": false, "late_fee_still_accruing": false},
-      "rules": ["gstr1_due_day", "gstr1_late_fee"]
-    },
-    {
-      "check_id": "C6", "code": "C6_FILING_STATUS", "light": "yellow", "amount_paise": 0,
-      "facts": {"return_type": "GSTR3B", "state": "DUE_SOON", "due_date": "2026-11-20", "due_date_overridden": false, "days_late": 0, "days_left": 5, "late_fee_paise": 0, "late_fee_capped": false, "late_fee_still_accruing": false},
-      "rules": ["gstr3b_due_day", "gstr3b_late_fee"]
-    },
-    {
-      "check_id": "C7", "code": "C7_INVOICE_HEAD_MISMATCH", "light": "yellow", "amount_paise": 540000,
+      "check_id": "C4",
+      "code": "C4_CREDIT_NOTE_NOT_IN_BOOKS",
+      "light": "red",
+      "amount_paise": 36000,
+      "by_head_paise": {
+        "CGST": 18000,
+        "SGST": 18000
+      },
       "items": [
         {
-          "books": {"doc_type": "invoice", "doc_number": "K-55", "doc_date": "2026-10-12", "party_gstin": "29EEEEE0005E1ZT", "taxable_paise": 3000000, "tax": {"CGST": 270000, "SGST": 270000}, "row_ref": "purchases.csv:12"},
-          "gstr2b": {"doc_type": "invoice", "doc_number": "K-55", "doc_date": "2026-10-12", "party_gstin": "29EEEEE0005E1ZT", "taxable_paise": 3000000, "tax": {"IGST": 540000}, "row_ref": "gstr2b:7", "ims_status": "accepted"}
+          "doc_type": "credit_note",
+          "doc_number": "SLT/CN/02",
+          "doc_date": "2026-10-24",
+          "party_gstin": "29BBBBB0002B1ZN",
+          "taxable_paise": 200000,
+          "tax": {
+            "CGST": 18000,
+            "SGST": 18000
+          },
+          "row_ref": "gstr2b:15",
+          "ims_status": "accepted"
+        }
+      ],
+      "facts": {
+        "base_paise": 1971008,
+        "pct": "1.83"
+      }
+    },
+    {
+      "check_id": "C4",
+      "code": "C4_NOT_IN_BOOKS",
+      "light": "yellow",
+      "amount_paise": 270000,
+      "items": [
+        {
+          "doc_type": "invoice",
+          "doc_number": "Z/450",
+          "doc_date": "2026-10-25",
+          "party_gstin": "24JJJJJ0009J1ZN",
+          "taxable_paise": 1500000,
+          "tax": {
+            "IGST": 270000
+          },
+          "row_ref": "gstr2b:13",
+          "ims_status": "accepted"
         }
       ]
     },
     {
-      "check_id": "C7", "code": "C7_ITC_HEAD_MISMATCH", "light": "red", "amount_paise": 540000,
-      "facts": {"head_in_2b": "IGST", "claimed_in_3b_as": "CGST+SGST", "base_paise": 1620000, "pct": "33.33"}
+      "check_id": "C6",
+      "code": "C6_FILING_STATUS",
+      "light": "green",
+      "amount_paise": 0,
+      "facts": {
+        "return_type": "GSTR1",
+        "state": "FILED",
+        "due_date": "2026-11-11",
+        "due_date_overridden": false,
+        "days_late": 0,
+        "days_left": null,
+        "late_fee_paise": 0,
+        "late_fee_capped": false,
+        "late_fee_still_accruing": false
+      },
+      "rules": [
+        "gstr1_due_day",
+        "gstr1_late_fee"
+      ]
+    },
+    {
+      "check_id": "C6",
+      "code": "C6_FILING_STATUS",
+      "light": "yellow",
+      "amount_paise": 0,
+      "facts": {
+        "return_type": "GSTR3B",
+        "state": "DUE_SOON",
+        "due_date": "2026-11-20",
+        "due_date_overridden": false,
+        "days_late": 0,
+        "days_left": 5,
+        "late_fee_paise": 0,
+        "late_fee_capped": false,
+        "late_fee_still_accruing": false
+      },
+      "rules": [
+        "gstr3b_due_day",
+        "gstr3b_late_fee"
+      ]
+    },
+    {
+      "check_id": "C7",
+      "code": "C7_INVOICE_HEAD_MISMATCH",
+      "light": "yellow",
+      "amount_paise": 540000,
+      "items": [
+        {
+          "books": {
+            "doc_type": "invoice",
+            "doc_number": "K-55",
+            "doc_date": "2026-10-12",
+            "party_gstin": "29EEEEE0005E1ZT",
+            "taxable_paise": 3000000,
+            "tax": {
+              "CGST": 270000,
+              "SGST": 270000
+            },
+            "row_ref": "purchases.csv:12"
+          },
+          "gstr2b": {
+            "doc_type": "invoice",
+            "doc_number": "K-55",
+            "doc_date": "2026-10-12",
+            "party_gstin": "29EEEEE0005E1ZT",
+            "taxable_paise": 3000000,
+            "tax": {
+              "IGST": 540000
+            },
+            "row_ref": "gstr2b:7",
+            "ims_status": "accepted"
+          }
+        }
+      ]
+    },
+    {
+      "check_id": "C7",
+      "code": "C7_ITC_HEAD_MISMATCH",
+      "light": "red",
+      "amount_paise": 540000,
+      "facts": {
+        "head_in_2b": "IGST",
+        "claimed_in_3b_as": "CGST+SGST",
+        "base_paise": 1584000,
+        "pct": "34.09"
+      }
     }
   ]
 }

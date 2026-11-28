@@ -208,7 +208,10 @@ def test_c3_chase_text_lists_every_invoice_for_the_supplier(rules):
 def test_nothing_uploaded_is_at_least_yellow(rules):
     rep = run_checks(rules, BIZ, MonthInputs(OCT), date(2026, 10, 1))
     assert rep.overall == Light.YELLOW
-    assert {s["check_id"] for s in rep.skipped} == {"C1", "C2", "C3", "C4", "C5"}
+    skipped = {n["id"]: n for n in rep.not_checked if n["reason"] == "missing_input"}
+    assert set(skipped) == {"C1", "C2", "C3", "C4", "C5"}
+    assert skipped["C2"]["upload"] == ["gstr2b", "gstr3b"]
+    assert [n["id"] for n in rep.not_checked if n["reason"] == "not_in_v1"] == ["ITC_IMPORTS", "ITC_INWARD_RCM", "ITC_ISD"]
     assert [f.code for f in rep.findings] == ["C6_FILING_STATUS", "C6_FILING_STATUS"]
 
 
@@ -238,3 +241,37 @@ def test_document_from_dict_round_trip():
     d = document_from_dict({"doc_number": "A", "doc_date": "2026-10-01", "taxable_paise": 5, "tax": {"igst": 1},
                             "doc_type": "debit_note", "reverse_charge": True}, Source.GSTR2B)
     assert d.doc_type is DocType.DEBIT_NOTE and d.reverse_charge and d.tax == TaxAmounts(igst=1)
+
+
+def test_green_report_still_lists_what_was_not_checked(rules):
+    rep = run_checks(rules, BIZ, MonthInputs(OCT, gstr1_filed_on=date(2026, 11, 10)), date(2026, 11, 1))
+    assert {"ITC_IMPORTS", "ITC_INWARD_RCM", "ITC_ISD"} <= {n["id"] for n in rep.not_checked}
+
+
+def test_rcm_not_checked_without_purchase_register(rules):
+    from gst.model import Gstr1Figures
+
+    f3b = Gstr3bFigures(inward_reverse_charge=TaxAmounts(cgst=100))
+    rep = run_checks(rules, BIZ, MonthInputs(OCT, gstr1=Gstr1Figures(), gstr3b=f3b), date(2026, 11, 1))
+    assert {"id": "C1_RCM", "reason": "missing_input", "upload": ["purchase_register"]} in rep.not_checked
+    rep = run_checks(rules, BIZ, MonthInputs(OCT, gstr1=Gstr1Figures(), gstr3b=Gstr3bFigures()), date(2026, 11, 1))
+    assert "C1_RCM" not in {n["id"] for n in rep.not_checked}
+
+
+def test_credit_note_in_2b_not_in_books(rules):
+    cn = twob("CN-9", doc_type=DocType.CREDIT_NOTE, tax=TaxAmounts(cgst=60000, sgst=60000))
+    rejected_cn = twob("CN-10", doc_type=DocType.CREDIT_NOTE, ims_status=ImsStatus.REJECTED)
+    inputs = MonthInputs(OCT, purchases=[doc("A")], gstr2b=Gstr2b("x", "2026-10", (twob("A"), cn, rejected_cn)))
+    rep = run_checks(rules, BIZ, inputs, date(2026, 11, 1))
+    f = [x for x in rep.findings if x.code == "C4_CREDIT_NOTE_NOT_IN_BOOKS"]
+    assert len(f) == 1 and f[0].amount_paise == 120000 and f[0].light == Light.RED
+    assert [i["doc_number"] for i in f[0].items] == ["CN-9"]          # rejected CN left out
+    assert not [x for x in rep.findings if x.code == "C4_NOT_IN_BOOKS"]  # credit notes aren't double-listed
+
+
+def test_small_credit_note_is_yellow_by_bands(rules):
+    cn = twob("CN-9", doc_type=DocType.CREDIT_NOTE, tax=TaxAmounts(cgst=400, sgst=400))
+    big_books = [doc("A", tax=TaxAmounts(cgst=900000, sgst=900000))]
+    inputs = MonthInputs(OCT, purchases=big_books, gstr2b=Gstr2b("x", "2026-10", (twob("A", tax=TaxAmounts(cgst=900000, sgst=900000)), cn)))
+    f = [x for x in run_checks(rules, BIZ, inputs, date(2026, 11, 1)).findings if x.code == "C4_CREDIT_NOTE_NOT_IN_BOOKS"][0]
+    assert f.light == Light.YELLOW  # Rs 8 on Rs 18,000 of ITC: under Rs 1,000 and under 1%

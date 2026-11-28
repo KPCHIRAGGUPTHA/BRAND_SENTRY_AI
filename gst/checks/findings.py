@@ -86,7 +86,7 @@ class CheckReport:
     rules_version: str
     overall: Light
     findings: List[Finding]
-    skipped: List[Dict[str, Any]]
+    not_checked: List[Dict[str, Any]]
     inputs_used: List[str]
     match_summary: Optional[Dict[str, int]] = None
 
@@ -97,7 +97,7 @@ class CheckReport:
             "rules_version": self.rules_version,
             "overall": self.overall.value,
             "inputs_used": self.inputs_used,
-            "skipped": self.skipped,
+            "not_checked": self.not_checked,
             "match_summary": self.match_summary,
             "findings": [f.to_dict() for f in self.findings],
         }

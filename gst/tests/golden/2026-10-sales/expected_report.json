@@ -3,42 +3,147 @@
   "as_of": "2026-11-18",
   "rules_version": "2026-11-28.3",
   "overall": "red",
-  "inputs_used": ["gstr3b", "purchase_register", "sales_register"],
-  "skipped": [
-    {"check_id": "C2", "missing": ["gstr2b"]},
-    {"check_id": "C3", "missing": ["gstr2b"]},
-    {"check_id": "C4", "missing": ["gstr2b"]}
+  "inputs_used": [
+    "gstr3b",
+    "purchase_register",
+    "sales_register"
+  ],
+  "not_checked": [
+    {
+      "id": "C2",
+      "reason": "missing_input",
+      "upload": [
+        "gstr2b"
+      ]
+    },
+    {
+      "id": "C3",
+      "reason": "missing_input",
+      "upload": [
+        "gstr2b"
+      ]
+    },
+    {
+      "id": "C4",
+      "reason": "missing_input",
+      "upload": [
+        "gstr2b"
+      ]
+    },
+    {
+      "id": "ITC_IMPORTS",
+      "reason": "not_in_v1"
+    },
+    {
+      "id": "ITC_INWARD_RCM",
+      "reason": "not_in_v1"
+    },
+    {
+      "id": "ITC_ISD",
+      "reason": "not_in_v1"
+    }
   ],
   "match_summary": null,
   "findings": [
     {
-      "check_id": "C1", "code": "C1_OUTWARD_GAP", "light": "red", "amount_paise": 100000,
-      "by_head_paise": {"IGST": 100000},
-      "facts": {"source": "sales_register", "base_paise": 2178000, "pct": "4.59", "hard_lock_applies": true}
+      "check_id": "C1",
+      "code": "C1_OUTWARD_GAP",
+      "light": "red",
+      "amount_paise": 100000,
+      "by_head_paise": {
+        "IGST": 100000
+      },
+      "facts": {
+        "source": "sales_register",
+        "base_paise": 2178000,
+        "pct": "4.59",
+        "hard_lock_applies": true
+      }
     },
     {
-      "check_id": "C1", "code": "C1_RCM_LIABILITY_GAP", "light": "red", "amount_paise": 180000,
-      "by_head_paise": {"CGST": 90000, "SGST": 90000},
-      "facts": {"base_paise": 410000, "pct": "43.90", "hard_lock_applies": false}
+      "check_id": "C1",
+      "code": "C1_RCM_LIABILITY_GAP",
+      "light": "red",
+      "amount_paise": 180000,
+      "by_head_paise": {
+        "CGST": 90000,
+        "SGST": 90000
+      },
+      "facts": {
+        "base_paise": 410000,
+        "pct": "43.90",
+        "hard_lock_applies": false
+      }
     },
     {
-      "check_id": "C5", "code": "C5_FIX_GSTR1_BEFORE_3B", "light": "red", "amount_paise": 0,
-      "facts": {"triggered_by": ["C1_OUTWARD_GAP", "C7_OUTWARD_HEAD_MISMATCH"]},
-      "rules": ["gstr3b_table3_hard_lock"]
+      "check_id": "C5",
+      "code": "C5_FIX_GSTR1_BEFORE_3B",
+      "light": "red",
+      "amount_paise": 0,
+      "facts": {
+        "triggered_by": [
+          "C1_OUTWARD_GAP",
+          "C7_OUTWARD_HEAD_MISMATCH"
+        ]
+      },
+      "rules": [
+        "gstr3b_table3_hard_lock"
+      ]
     },
     {
-      "check_id": "C6", "code": "C6_FILING_STATUS", "light": "green", "amount_paise": 5000,
-      "facts": {"return_type": "GSTR1", "state": "FILED_LATE", "due_date": "2026-11-11", "due_date_overridden": false, "days_late": 1, "days_left": null, "late_fee_paise": 5000, "late_fee_capped": false, "late_fee_still_accruing": false},
-      "rules": ["gstr1_due_day", "gstr1_late_fee"]
+      "check_id": "C6",
+      "code": "C6_FILING_STATUS",
+      "light": "green",
+      "amount_paise": 5000,
+      "facts": {
+        "return_type": "GSTR1",
+        "state": "FILED_LATE",
+        "due_date": "2026-11-11",
+        "due_date_overridden": false,
+        "days_late": 1,
+        "days_left": null,
+        "late_fee_paise": 5000,
+        "late_fee_capped": false,
+        "late_fee_still_accruing": false
+      },
+      "rules": [
+        "gstr1_due_day",
+        "gstr1_late_fee"
+      ]
     },
     {
-      "check_id": "C6", "code": "C6_FILING_STATUS", "light": "yellow", "amount_paise": 0,
-      "facts": {"return_type": "GSTR3B", "state": "DUE_SOON", "due_date": "2026-11-20", "due_date_overridden": false, "days_late": 0, "days_left": 2, "late_fee_paise": 0, "late_fee_capped": false, "late_fee_still_accruing": false},
-      "rules": ["gstr3b_due_day", "gstr3b_late_fee"]
+      "check_id": "C6",
+      "code": "C6_FILING_STATUS",
+      "light": "yellow",
+      "amount_paise": 0,
+      "facts": {
+        "return_type": "GSTR3B",
+        "state": "DUE_SOON",
+        "due_date": "2026-11-20",
+        "due_date_overridden": false,
+        "days_late": 0,
+        "days_left": 2,
+        "late_fee_paise": 0,
+        "late_fee_capped": false,
+        "late_fee_still_accruing": false
+      },
+      "rules": [
+        "gstr3b_due_day",
+        "gstr3b_late_fee"
+      ]
     },
     {
-      "check_id": "C7", "code": "C7_OUTWARD_HEAD_MISMATCH", "light": "red", "amount_paise": 450000,
-      "facts": {"source": "sales_register", "source_head": "IGST", "reported_in_3b_as": "CGST+SGST", "base_paise": 2178000, "pct": "20.66"}
+      "check_id": "C7",
+      "code": "C7_OUTWARD_HEAD_MISMATCH",
+      "light": "red",
+      "amount_paise": 450000,
+      "facts": {
+        "source": "sales_register",
+        "source_head": "IGST",
+        "reported_in_3b_as": "CGST+SGST",
+        "base_paise": 2178000,
+        "pct": "20.66"
+      }
     }
   ]
 }

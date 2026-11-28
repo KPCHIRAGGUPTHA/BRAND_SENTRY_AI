@@ -24,6 +24,10 @@ from gst.model import Document, Gstr1Figures, Gstr2b, Gstr3bFigures
 from gst.rules import DueDateOverride, Light, Period, ReturnType, RulesConfig, TurnoverBand, due_date
 
 
+# Parts of GSTR-3B that v1 never compares (D21): imports 4A(1)/(2), inward RCM ITC 4A(3), ISD 4A(4).
+NOT_IN_V1 = ("ITC_IMPORTS", "ITC_INWARD_RCM", "ITC_ISD")
+
+
 @dataclass(frozen=True)
 class BusinessProfile:
     name: str
@@ -107,6 +111,13 @@ def run_checks(rules: RulesConfig, business: BusinessProfile, inputs: MonthInput
         findings += check_return_status(rules, rtype, period, filed, as_of, is_nil=nil,
                                         turnover_band=business.turnover_band, overrides=inputs.overrides)
 
+    # What was NOT checked, so a green month is never misleading: skipped checks (with what to
+    # upload), then parts of the return v1 doesn't compare at all.
+    not_checked = [{"id": s["check_id"], "reason": "missing_input", "upload": s["missing"]} for s in skipped]
+    if inputs.purchases is None and inputs.gstr3b is not None and inputs.gstr3b.inward_reverse_charge.total:
+        not_checked.append({"id": "C1_RCM", "reason": "missing_input", "upload": ["purchase_register"]})
+    not_checked += [{"id": scope, "reason": "not_in_v1"} for scope in NOT_IN_V1]
+
     findings.sort(key=lambda f: (CHECK_ORDER.index(f.check_id), f.code))
     overall = worst(f.light for f in findings)
     if {"C1", "C2"} <= {s["check_id"] for s in skipped}:
@@ -117,7 +128,7 @@ def run_checks(rules: RulesConfig, business: BusinessProfile, inputs: MonthInput
         rules_version=rules.rules_version,
         overall=overall,
         findings=findings,
-        skipped=skipped,
+        not_checked=not_checked,
         inputs_used=inputs.available(),
         match_summary=match_summary,
     )

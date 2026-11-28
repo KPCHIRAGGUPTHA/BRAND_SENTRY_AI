@@ -3,25 +3,103 @@
   "as_of": "2026-11-28",
   "rules_version": "2026-11-28.3",
   "overall": "red",
-  "inputs_used": ["gstr3b"],
-  "skipped": [
-    {"check_id": "C1", "missing": ["gstr1|sales_register"]},
-    {"check_id": "C5", "missing": ["gstr1|sales_register"]},
-    {"check_id": "C2", "missing": ["gstr2b"]},
-    {"check_id": "C3", "missing": ["gstr2b", "purchase_register"]},
-    {"check_id": "C4", "missing": ["gstr2b", "purchase_register"]}
+  "inputs_used": [
+    "gstr3b"
+  ],
+  "not_checked": [
+    {
+      "id": "C1",
+      "reason": "missing_input",
+      "upload": [
+        "gstr1|sales_register"
+      ]
+    },
+    {
+      "id": "C5",
+      "reason": "missing_input",
+      "upload": [
+        "gstr1|sales_register"
+      ]
+    },
+    {
+      "id": "C2",
+      "reason": "missing_input",
+      "upload": [
+        "gstr2b"
+      ]
+    },
+    {
+      "id": "C3",
+      "reason": "missing_input",
+      "upload": [
+        "gstr2b",
+        "purchase_register"
+      ]
+    },
+    {
+      "id": "C4",
+      "reason": "missing_input",
+      "upload": [
+        "gstr2b",
+        "purchase_register"
+      ]
+    },
+    {
+      "id": "ITC_IMPORTS",
+      "reason": "not_in_v1"
+    },
+    {
+      "id": "ITC_INWARD_RCM",
+      "reason": "not_in_v1"
+    },
+    {
+      "id": "ITC_ISD",
+      "reason": "not_in_v1"
+    }
   ],
   "match_summary": null,
   "findings": [
     {
-      "check_id": "C6", "code": "C6_FILING_STATUS", "light": "red", "amount_paise": 390000,
-      "facts": {"return_type": "GSTR1", "state": "OVERDUE", "due_date": "2026-09-11", "due_date_overridden": false, "days_late": 78, "days_left": null, "late_fee_paise": 390000, "late_fee_capped": false, "late_fee_still_accruing": true},
-      "rules": ["gstr1_due_day", "gstr1_late_fee"]
+      "check_id": "C6",
+      "code": "C6_FILING_STATUS",
+      "light": "red",
+      "amount_paise": 390000,
+      "facts": {
+        "return_type": "GSTR1",
+        "state": "OVERDUE",
+        "due_date": "2026-09-11",
+        "due_date_overridden": false,
+        "days_late": 78,
+        "days_left": null,
+        "late_fee_paise": 390000,
+        "late_fee_capped": false,
+        "late_fee_still_accruing": true
+      },
+      "rules": [
+        "gstr1_due_day",
+        "gstr1_late_fee"
+      ]
     },
     {
-      "check_id": "C6", "code": "C6_FILING_STATUS", "light": "red", "amount_paise": 345000,
-      "facts": {"return_type": "GSTR3B", "state": "OVERDUE", "due_date": "2026-09-20", "due_date_overridden": false, "days_late": 69, "days_left": null, "late_fee_paise": 345000, "late_fee_capped": false, "late_fee_still_accruing": true},
-      "rules": ["gstr3b_due_day", "gstr3b_late_fee"]
+      "check_id": "C6",
+      "code": "C6_FILING_STATUS",
+      "light": "red",
+      "amount_paise": 345000,
+      "facts": {
+        "return_type": "GSTR3B",
+        "state": "OVERDUE",
+        "due_date": "2026-09-20",
+        "due_date_overridden": false,
+        "days_late": 69,
+        "days_left": null,
+        "late_fee_paise": 345000,
+        "late_fee_capped": false,
+        "late_fee_still_accruing": true
+      },
+      "rules": [
+        "gstr3b_due_day",
+        "gstr3b_late_fee"
+      ]
     }
   ]
 }
