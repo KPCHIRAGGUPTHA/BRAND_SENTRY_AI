@@ -1,0 +1,16 @@
+{
+  "business": {"name": "Sri Ganesh Stores", "gstin": "29AAAAA0001A1ZX", "turnover_band": "upto_1_5cr"},
+  "period": "2026-10",
+  "as_of": "2026-11-15",
+  "gstr1_filed_on": "2026-11-10",
+  "gstr3b_filed_on": null,
+  "purchase_register": "purchases.csv",
+  "sales_register": null,
+  "gstr2b": "gstr2b.json",
+  "gstr1_manual": {"outward_liability": {"cgst": "6,300.00", "sgst": "6,300.00"}},
+  "gstr3b_manual": {
+    "3.1a": {"cgst": "6300", "sgst": "6300"},
+    "3.1d": {"cgst": "900", "sgst": "900"},
+    "4A5": {"igst": "7,920.00", "cgst": "5,140.00", "sgst": "5,140.00"}
+  }
+}

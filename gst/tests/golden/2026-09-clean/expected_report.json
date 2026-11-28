@@ -1,0 +1,21 @@
+{
+  "period": "2026-09",
+  "as_of": "2026-10-01",
+  "rules_version": "2026-11-28.3",
+  "overall": "green",
+  "inputs_used": ["gstr2b", "gstr3b", "purchase_register", "sales_register"],
+  "skipped": [],
+  "match_summary": {"exact": 3, "probable": 0, "unmatched_books": 0, "unmatched_2b": 0},
+  "findings": [
+    {
+      "check_id": "C6", "code": "C6_FILING_STATUS", "light": "green", "amount_paise": 0,
+      "facts": {"return_type": "GSTR1", "state": "UPCOMING", "due_date": "2026-10-11", "due_date_overridden": false, "days_late": 0, "days_left": 10, "late_fee_paise": 0, "late_fee_capped": false, "late_fee_still_accruing": false},
+      "rules": ["gstr1_due_day", "gstr1_late_fee"]
+    },
+    {
+      "check_id": "C6", "code": "C6_FILING_STATUS", "light": "green", "amount_paise": 0,
+      "facts": {"return_type": "GSTR3B", "state": "UPCOMING", "due_date": "2026-10-20", "due_date_overridden": false, "days_late": 0, "days_left": 19, "late_fee_paise": 0, "late_fee_capped": false, "late_fee_still_accruing": false},
+      "rules": ["gstr3b_due_day", "gstr3b_late_fee"]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "recipient_gstin": "29AAAAA0001A1ZX",
+  "period": "2026-09",
+  "documents": [
+    {"party_gstin": "29BBBBB0002B1ZN", "doc_number": "B/1", "doc_date": "2026-09-05", "taxable_paise": 800000, "tax": {"CGST": 72000, "SGST": 72000}},
+    {"party_gstin": "27CCCCC0003C1ZH", "doc_number": "B-2", "doc_date": "2026-09-12", "taxable_paise": 1500000, "tax": {"IGST": 270000}},
+    {"party_gstin": "29EEEEE0005E1ZT", "doc_number": "B-03", "doc_date": "2026-09-21", "taxable_paise": 500000, "tax": {"CGST": 45000, "SGST": 45000}},
+    {"party_gstin": "29LLLLL0011L1Z1", "doc_number": "LS/9", "doc_date": "2026-09-25", "taxable_paise": 500000, "tax": {"CGST": 45000, "SGST": 45000}, "reverse_charge": true}
+  ]
+}

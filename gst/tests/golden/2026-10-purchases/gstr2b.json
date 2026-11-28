@@ -1,0 +1,23 @@
+{
+  "_comment": "Internal GSTR-2B model (amounts in paise). Planted cases are described in README.md.",
+  "recipient_gstin": "29AAAAA0001A1ZX",
+  "period": "2026-10",
+  "documents": [
+    {"party_gstin": "29BBBBB0002B1ZN", "party_name": "Sri Lakshmi Traders", "doc_number": "SLT-1", "doc_date": "2026-10-03", "taxable_paise": 1000000, "tax": {"CGST": 90000, "SGST": 90000}},
+    {"party_gstin": "29BBBBB0002B1ZN", "party_name": "Sri Lakshmi Traders", "doc_number": "SLT/002", "doc_date": "2026-10-10", "taxable_paise": 500000, "tax": {"CGST": 45000, "SGST": 45000}, "ims_status": "accepted"},
+    {"party_gstin": "29BBBBB0002B1ZN", "party_name": "Sri Lakshmi Traders", "doc_type": "credit_note", "doc_number": "SLT/CN/1", "doc_date": "2026-10-20", "taxable_paise": 100000, "tax": {"CGST": 9000, "SGST": 9000}},
+    {"party_gstin": "27CCCCC0003C1ZH", "party_name": "Mumbai Packaging Co", "doc_number": "101", "doc_date": "2026-10-05", "taxable_paise": 2000000, "tax": {"IGST": 360000}},
+    {"party_gstin": "27CCCCC0003C1ZH", "party_name": "Mumbai Packaging Co", "doc_number": "102", "doc_date": "2026-10-09", "taxable_paise": 700000, "tax": {"IGST": 126000}},
+    {"party_gstin": "27CCCCC0003C1ZH", "party_name": "Mumbai Packaging Co", "doc_type": "debit_note", "doc_number": "DN7", "doc_date": "2026-10-22", "taxable_paise": 200000, "tax": {"IGST": 36000}},
+    {"party_gstin": "29EEEEE0005E1ZT", "party_name": "Kaveri Foods", "doc_number": "K-55", "doc_date": "2026-10-12", "taxable_paise": 3000000, "tax": {"IGST": 540000}},
+    {"party_gstin": "29HHHHH0008H1ZZ", "party_name": "Mysore Spices", "doc_number": "AB/77", "doc_date": "2026-09-18", "taxable_paise": 1200000, "tax": {"CGST": 108000, "SGST": 108000},
+     "is_amendment": true, "original_doc_number": "AB/77", "original_doc_date": "2026-09-18", "original_period": "2026-09", "itc": {"CGST": 18000, "SGST": 18000}},
+    {"party_gstin": "29HHHHH0008H1ZZ", "party_name": "Mysore Spices", "doc_number": "AB/78A", "doc_date": "2026-09-20", "taxable_paise": 400000, "tax": {"CGST": 36000, "SGST": 36000},
+     "is_amendment": true, "original_doc_number": "AB/78", "original_doc_date": "2026-09-20", "original_period": "2026-09", "itc": {}},
+    {"party_gstin": "29KKKKK0010K1ZB", "party_name": "Hubli Plastics", "doc_number": "P-900", "doc_date": "2026-10-15", "taxable_paise": 600000, "tax": {"CGST": 54000, "SGST": 54000}, "ims_status": "pending"},
+    {"party_gstin": "29KKKKK0010K1ZB", "party_name": "Hubli Plastics", "doc_number": "P-901", "doc_date": "2026-10-16", "taxable_paise": 250000, "tax": {"CGST": 22500, "SGST": 22500}, "ims_status": "rejected"},
+    {"party_gstin": "06GGGGG0007G1ZH", "party_name": "Gurgaon Traders", "doc_number": "X-1", "doc_date": "2026-10-02", "taxable_paise": 900000, "tax": {"IGST": 162000}, "ims_status": "rejected"},
+    {"party_gstin": "24JJJJJ0009J1ZN", "party_name": "Ahmedabad Textiles", "doc_number": "Z/450", "doc_date": "2026-10-25", "taxable_paise": 1500000, "tax": {"IGST": 270000}},
+    {"party_gstin": "29LLLLL0011L1Z1", "party_name": "Rao & Associates", "doc_number": "LS/12", "doc_date": "2026-10-14", "taxable_paise": 1000000, "tax": {"CGST": 90000, "SGST": 90000}, "reverse_charge": true}
+  ]
+}
