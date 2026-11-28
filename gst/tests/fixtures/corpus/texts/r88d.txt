@@ -1,0 +1,3 @@
+TEST FIXTURE - not the text of any law.
+
+When credit in FORM GSTR-3B exceeds credit in FORM GSTR-2B, an intimation in FORM GST DRC-01C goes out.

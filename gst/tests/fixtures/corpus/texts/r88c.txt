@@ -1,0 +1,5 @@
+TEST FIXTURE - not the text of any law.
+
+Intro paragraph about something else.
+
+When the amount in FORM GSTR-1 is more than the amount in FORM GSTR-3B, an intimation in FORM GST DRC-01B goes out.  A second sentence follows.

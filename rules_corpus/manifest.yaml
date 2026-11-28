@@ -1,0 +1,51 @@
+# Notice Shield rules corpus: the ONLY text explanations may cite.
+#
+# Each document's official text goes in texts/<id>.txt, pasted from the official source and checked by
+# Chirag / the CA. Nothing here is written from memory. Until a file is present, findings that rely on it
+# say "Ask your CA about this" (INSUFFICIENT_EVIDENCE) instead of explaining.
+#
+# Fields: id, title, file, source_url (official page), retrieved_on (YYYY-MM-DD), verified_by.
+# Check status any time:  python -m gst.explain.corpus
+documents:
+  - id: cgst_rule_88c
+    title: "CGST Rules, 2017 — Rule 88C (difference between GSTR-1 and GSTR-3B liability)"
+    file: texts/cgst_rule_88c.txt
+    source_url: null      # TODO: official CBIC page for the CGST Rules
+    retrieved_on: null
+    verified_by: null
+  - id: cgst_rule_88d
+    title: "CGST Rules, 2017 — Rule 88D (difference between ITC in GSTR-3B and GSTR-2B)"
+    file: texts/cgst_rule_88d.txt
+    source_url: null
+    retrieved_on: null
+    verified_by: null
+  - id: cgst_section_16
+    title: "CGST Act, 2017 — Section 16 (eligibility and conditions for input tax credit)"
+    file: texts/cgst_section_16.txt
+    source_url: null
+    retrieved_on: null
+    verified_by: null
+  - id: cgst_section_47
+    title: "CGST Act, 2017 — Section 47 (levy of late fee)"
+    file: texts/cgst_section_47.txt
+    source_url: null
+    retrieved_on: null
+    verified_by: null
+  - id: cgst_section_50
+    title: "CGST Act, 2017 — Section 50 (interest on delayed payment of tax)"
+    file: texts/cgst_section_50.txt
+    source_url: null
+    retrieved_on: null
+    verified_by: null
+  - id: gstn_advisory_3b_hard_lock
+    title: "GSTN advisory — auto-populated liability in GSTR-3B made non-editable (GSTR-1A route)"
+    file: texts/gstn_advisory_3b_hard_lock.txt
+    source_url: null      # TODO (Chirag supplying)
+    retrieved_on: null
+    verified_by: null
+  - id: gstn_advisory_time_bar
+    title: "GSTN advisory — returns barred after three years from the due date"
+    file: texts/gstn_advisory_time_bar.txt
+    source_url: null      # TODO (Chirag supplying)
+    retrieved_on: null
+    verified_by: null

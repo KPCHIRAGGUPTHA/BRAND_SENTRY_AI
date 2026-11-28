@@ -1,0 +1,6 @@
+# TEST FIXTURE ONLY. These are invented sentences for testing citation mechanics; they are not the text of any law.
+documents:
+  - {id: cgst_rule_88c, title: "Fixture 88C", file: texts/r88c.txt, source_url: "https://example.invalid/88c", retrieved_on: 2026-11-28}
+  - {id: cgst_rule_88d, title: "Fixture 88D", file: texts/r88d.txt, source_url: "https://example.invalid/88d", retrieved_on: 2026-11-28}
+  - {id: cgst_section_47, title: "Fixture s47 (omitted)", file: texts/s47.txt, source_url: null, retrieved_on: null}
+  - {id: cgst_section_16, title: "Fixture s16 (missing file)", file: texts/missing.txt, source_url: null, retrieved_on: null}
