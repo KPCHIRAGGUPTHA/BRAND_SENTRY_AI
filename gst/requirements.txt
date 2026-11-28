@@ -1,0 +1,3 @@
+# Notice Shield (GST v1) backend dependencies. Added per milestone (see docs/DECISIONS.md D4).
+pyyaml>=6.0
+pytest>=8.3.0

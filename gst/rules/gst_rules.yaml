@@ -1,0 +1,153 @@
+# Notice Shield — GST rule values (single source of truth)
+#
+# Every legal number the engine uses lives here. Code must not hard-code them.
+#
+# legal.<key>.versions[] fields:
+#   value           the rule value (number, mapping or boolean)
+#   effective_from  first TAX PERIOD (YYYY-MM) the version applies to
+#   source_ref      human-readable legal reference (Act section / Rule / Notification / advisory)
+#   source_url      link to the official text, or null if not yet supplied
+#   verified_on     date (YYYY-MM-DD) a person checked the value against the source; null = UNVERIFIED
+#   todo            what still needs checking (required while verified_on is null)
+#
+# The engine picks the latest version whose effective_from <= the tax period.
+# A period earlier than every version raises RuleNotAvailable ("ask your CA").
+#
+# product.* values are product choices (reminder timing, warning windows), not law.
+
+schema_version: 1
+rules_version: "2026-11-28.1"
+
+legal:
+  gstr1_due_day:
+    description: Day of the month following the tax period by which a monthly filer must file GSTR-1.
+    versions:
+      - value: 11
+        effective_from: "2021-01"
+        source_ref: "CGST Act s.37(1); CGST Rules r.59(1) (monthly filers)"
+        source_url: null
+        verified_on: null
+        todo: "TODO-VERIFY: confirm 11th applies from the January 2021 tax period; add source URL. Earlier periods are deliberately unsupported."
+
+  gstr3b_due_day:
+    description: Day of the month following the tax period by which a monthly filer must file GSTR-3B.
+    versions:
+      - value: 20
+        effective_from: "2017-07"
+        source_ref: "CGST Act s.39(1); CGST Rules r.61 (monthly filers)"
+        source_url: null
+        verified_on: null
+        todo: "TODO-VERIFY: confirm 20th for monthly (non-QRMP) filers; add source URL."
+
+  gstr3b_late_fee:
+    description: >
+      Late fee for filing GSTR-3B after the due date. per_day_paise and cap_paise are TOTALS
+      across the heads listed in `heads`, split equally between them.
+    versions:
+      - value:
+          heads: [CGST, SGST]
+          per_day_paise:
+            normal: 5000      # Rs 50/day total (Rs 25 CGST + Rs 25 SGST)
+            nil: 2000         # Rs 20/day total (Rs 10 + Rs 10)
+          cap_paise:
+            nil: 50000              # Rs 500 for a nil return, any turnover
+            upto_1_5cr: 200000      # Rs 2,000 if aggregate turnover <= Rs 1.5 Cr
+            1_5cr_to_5cr: 500000    # Rs 5,000 if > Rs 1.5 Cr and <= Rs 5 Cr
+            above_5cr: 1000000      # Rs 10,000 if > Rs 5 Cr
+        effective_from: "2021-06"
+        source_ref: "CGST Act s.47; Notification 19/2021-Central Tax dated 01.06.2021"
+        source_url: null
+        verified_on: null
+        todo: "TODO-VERIFY: confirm rates, caps, turnover basis (preceding FY) and that it applies from the June 2021 tax period; add source URL."
+
+  gstr1_late_fee:
+    description: Late fee for filing GSTR-1 after the due date. Same structure as gstr3b_late_fee.
+    versions:
+      - value:
+          heads: [CGST, SGST]
+          per_day_paise:
+            normal: 5000
+            nil: 2000
+          cap_paise:
+            nil: 50000
+            upto_1_5cr: 200000
+            1_5cr_to_5cr: 500000
+            above_5cr: 1000000
+        effective_from: "2021-06"
+        source_ref: "CGST Act s.47; Notification 20/2021-Central Tax dated 01.06.2021"
+        source_url: null
+        verified_on: null
+        todo: "TODO-VERIFY (Chirag supplying): assumed identical to GSTR-3B. Confirm rates, caps and start period."
+
+  interest_late_payment_rate_pct:
+    description: Interest rate (% per annum) on tax paid late, charged on the portion paid in cash.
+    versions:
+      - value: 18
+        effective_from: "2017-07"
+        source_ref: "CGST Act s.50(1) and its proviso (interest on net cash liability); Notification 13/2017-Central Tax"
+        source_url: null
+        verified_on: null
+        todo: "TODO-VERIFY: confirm 18% p.a. and that interest is on the cash portion only."
+
+  interest_excess_itc_utilised_rate_pct:
+    description: >
+      Interest rate (% per annum) on input tax credit wrongly availed AND utilised.
+      Not charged on ITC that was availed but not utilised.
+    versions:
+      - value: 18
+        effective_from: "2017-07"
+        source_ref: "CGST Act s.50(3) as substituted by Finance Act 2022 (retrospective from 01.07.2017); Notification 13/2017-Central Tax as amended by Notification 14/2022-Central Tax"
+        source_url: null
+        verified_on: null
+        todo: "TODO-VERIFY (Chirag's CA): 18%, only on ITC wrongly availed and utilised. Replaces the 24% in the draft spec."
+
+  interest_day_count_basis:
+    description: Days in a year used to pro-rate annual interest.
+    versions:
+      - value: 365
+        effective_from: "2017-07"
+        source_ref: "Portal / practice convention for s.50 interest"
+        source_url: null
+        verified_on: null
+        todo: "TODO-VERIFY: confirm the portal pro-rates on 365 days, including leap years."
+
+  gstr3b_table3_hard_lock:
+    description: >
+      True when GSTR-3B Table 3 outward liability auto-populated from GSTR-1/IFF cannot be edited
+      in GSTR-3B, so corrections must go through GSTR-1A before 3B is filed.
+    versions:
+      - value: false
+        effective_from: "2017-07"
+        source_ref: "Before hard-locking, auto-populated 3B values were editable"
+        source_url: null
+        verified_on: null
+        todo: "TODO-VERIFY: confirm no lock before the July 2025 tax period."
+      - value: true
+        effective_from: "2025-07"
+        source_ref: "GSTN advisory on non-editable auto-populated liability in GSTR-3B (July 2025 tax period onwards)"
+        source_url: null
+        verified_on: null
+        todo: "TODO-VERIFY (Chirag supplying): advisory URL and exact start period."
+
+  return_time_bar:
+    description: >
+      A return cannot be filed after `years` years from its due date. The GST portal enforces
+      the block from `portal_enforced_from` (a calendar date). last_day_to_file = due_date + years.
+    versions:
+      - value:
+          years: 3
+          portal_enforced_from: "2025-08-01"
+        effective_from: "2017-07"
+        source_ref: "CGST Act s.37(5), s.39(11) inserted by Finance Act 2023; GSTN advisory on 3-year time bar (enforced from the July 2025 tax period)"
+        source_url: null
+        verified_on: null
+        todo: "TODO-VERIFY (Chirag supplying): advisory URL; whether the last day is due_date + 3 years or the day before; exact enforcement date (assumed 2025-08-01, when July 2025 returns are filed)."
+
+product:
+  # Days before the due date on which to send a reminder (T-5, T-2, T-0).
+  reminder_offsets_days: [5, 2, 0]
+  # An unfiled return is shown yellow when it is due within this many days.
+  due_soon_days: 5
+  # Time-bar warning windows (days before last_day_to_file).
+  time_bar_red_within_days: 90
+  time_bar_yellow_within_days: 180
