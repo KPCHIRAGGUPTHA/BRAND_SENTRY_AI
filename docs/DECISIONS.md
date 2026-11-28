@@ -142,3 +142,36 @@ Until real 2B adapters exist (waiting for samples), the GSTR-2B upload accepts o
 
 ## D41. Playwright smoke test moves to M4
 The end-to-end smoke test is defined as upload → report → CA bundle, so it lands with the bundle in M4. M3 is covered by API tests (the full upload → mapping → figures → check flow through HTTP equals the golden report), web unit tests, and manual checks at 360px.
+
+## D42. Finding sentences are backend-owned (M4)
+The web app, PDF, Excel, emails and (M4b) WhatsApp all need the same sentences, so they live in `gst/text/findings.py` + `gst/text/strings/en.json`. Reports carry `text` per finding, per not-checked item and per filing line; the web app displays them. The "every golden finding renders completely" test moved to pytest.
+
+## D43. The rules corpus contains only pasted official text
+`rules_corpus/manifest.yaml` lists the documents (Rules 88C/88D, Sections 16/47/50, the two GSTN advisories). Their text goes in `rules_corpus/texts/<id>.txt`, pasted by Chirag from the official source and verified. Nothing is written from memory. Until a file is present, findings that rely on it say "Ask your CA about this". `python -m gst.explain.corpus` shows which documents are present and which explanations resolve. Tests use a separate corpus of invented sentences, clearly labelled "TEST FIXTURE — not the text of any law".
+
+## D44. Explanations fail closed
+- Each explainable finding names one document and the key phrases that must all appear (ignoring case and spacing) in one sentence or paragraph of it.
+- **SUPPORTED:** found → a plain-language template explanation plus the character-exact quote (offsets stored and re-verified).
+- **CONTRADICTED:** the passage says the provision was omitted, rescinded or deleted → "Ask your CA", with the citation kept for review.
+- **INSUFFICIENT_EVIDENCE:** no document or no passage → "Ask your CA about this".
+- Only 🔴/🟡 findings are explained. The CA-facing PDF shows SUPPORTED explanations only (the CA is the reader, so "ask your CA" lines would be noise).
+
+## D45. AI rewording is opt-in and checked
+Gemini (configurable via `GST_LLM_MODEL`, default `gemini-2.5-flash` — TODO-VERIFY the model name at setup) can reword a SUPPORTED explanation and translate it to Kannada or Hindi. It runs only if the key is set **and** the owner turns it on in Settings, where the UI says exactly what is sent.
+- **Sent:** the finding sentence (amounts and counts only), the template explanation, and the quoted rule text. Never names, GSTINs, invoice lists or registers.
+- **Rejected (falls back to the template):** output with any number not present in the input, any link, an empty reply, or anything over 700 characters.
+
+## D46. Bundle and share links
+- **ZIP (owner or linked CA):** PDF summary, Excel workbook (summary, all findings, one sheet per check C1–C7, supplier chase list, not checked), the report JSON, the original uploads and the typed figures.
+- **Share links:** expiring (7 days by default, at most 30) and revocable, stored as hashes, with opens counted and audited. They show the report plus PDF/Excel only, **never the raw registers**, so a forwarded link exposes as little as possible.
+
+## D47. CA access
+- **Invites:** "Invite your CA" makes a single-use link valid for 14 days and emails it to the CA address from onboarding (the owner can also copy it). A new invite cancels the previous pending one. One active CA per business; accepting a new invite replaces the old CA. Owners can remove access in Settings.
+- **Access:** a CA reaches a client's data only through an active link (`?client=<id>`). Everything is read-only except marking returns filed. CAs can download the full ZIP, because the owner chose to trust them.
+- **Accounts:** a CA account can also own a business; that's normal for small practices.
+
+## D48. WhatsApp in M4 is a wa.me link, not the API
+"Send on WhatsApp" opens WhatsApp with the share link pre-filled, addressed to the CA's phone from onboarding (10-digit numbers get +91). No API call, no consent needed. M4b adds the WhatsApp Cloud API for reminders.
+
+## D49. Playwright smoke test in CI
+`gst/tests/e2e/test_smoke.py` runs a real server (API + built web app) and Chromium at 360px. It covers sign-in, onboarding, upload + column mapping, the 2B test file, typed figures, marking filed, the check, the share link and wa.me link, the ZIP download, and the CA opening the link signed-out and downloading the PDF. It runs as its own CI job; locally it skips unless Playwright and the web build are present.

@@ -1,6 +1,6 @@
 # Notice Shield (BrandSentry GST v1) — Plan
 
-**Status:** M0–M2 approved 2026-11-28. M3 complete 2026-11-28; awaiting review. Real GSTR-2B adapters and return PDFs still wait for samples.
+**Status:** M0–M3 approved 2026-11-28. M4 complete 2026-11-28; awaiting review. Next: M4b (WhatsApp), then M5. Real GSTR-2B adapters and return PDFs still wait for samples; rules-corpus texts wait for Chirag.
 **Decisions:** see [`DECISIONS.md`](DECISIONS.md).
 
 ## Who it's for
@@ -90,8 +90,10 @@ User, LoginCode, Business, CALink, Month, ReturnStatus, DueDateOverride, Upload,
   - [ ] `.xls` support — decide after samples
 - [x] **M3** Email-code sign-in (rate limited), onboarding, monthly board, encrypted uploads with column mapping, manual 3B/GSTR-1 figures, traffic-light report with "not checked" list, demo shop, daily reminders (console email + in-app), phone-first web app at 360px. Screenshots: `docs/screenshots/m3/`
   - [ ] Resend email — when the domain is ready
-- [ ] **M4** Rules corpus, cited explanations, CA bundle, share links, CA view, Invite-your-CA
-- [ ] **M5** Delete-my-data, audit-log review, Render + Neon deploy (one service), seeded demo; retire the legacy API pinger. (Encryption at rest, audit logging and the disclaimer already landed in M3.)
+- [x] **M4** Rules corpus (manifest; official texts to paste), cited explanations with fail-closed fallback and opt-in AI rewording, PDF/Excel/ZIP bundle, expiring share links, Invite-your-CA, read-only CA view, settings, Playwright smoke test
+  - [ ] Paste official texts into `rules_corpus/texts/` (Chirag + CA)
+- [ ] **M4b** WhatsApp Cloud API (direct): utility templates (due, overdue with running fee, report ready, CA copy), phone + explicit opt-in with consent timestamp, STOP/settings opt-out, signed webhook (status + STOP; ready to grow into a v1.5 two-way bot), email fallback, dry-run until Meta credentials exist, `docs/WHATSAPP_SETUP.md`
+- [ ] **M5** Delete-my-data, encrypt typed 3B/GSTR-1 figures, audit-log review, Render + Neon deploy (one service), seeded demo; retire the legacy API pinger. (File encryption, audit logging and the disclaimer already landed in M3.)
 
 **Done when:** a shop owner can sign up, upload one month's 2B + purchase register (or type 3B values), and within 2 minutes see 🟢/🟡/🔴, understand why in plain words, and send a bundle to their CA, all on a phone.
 

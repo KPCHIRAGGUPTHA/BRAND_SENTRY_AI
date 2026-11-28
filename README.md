@@ -17,11 +17,14 @@ This repo is evolving into **Notice Shield**, a pre-filing GST check for small I
 - Pre-filing checks (M2): [`gst/checks/`](gst/checks/) (C1–C7, no LLM), parsers in [`gst/parsers/`](gst/parsers/), golden months in [`gst/tests/golden/`](gst/tests/golden/)
 
 - App (M3): FastAPI in [`gst/api/`](gst/api/), phone-first web app in [`gst/web/`](gst/web/), screenshots in [`docs/screenshots/m3/`](docs/screenshots/m3/)
+- CA features (M4): cited explanations over [`rules_corpus/`](rules_corpus/) (paste official texts there; `python -m gst.explain.corpus` shows status), PDF/Excel/ZIP bundle, share links, CA view. Screenshots in [`docs/screenshots/m4/`](docs/screenshots/m4/)
 
 ```bash
 python -m venv gst/.venv && gst/.venv/Scripts/pip install -r gst/requirements.txt   # bin/ on macOS/Linux
 gst/.venv/Scripts/python -m pytest gst/tests -q     # backend suite (CI runs it on Python 3.11)
 npm --prefix gst/web install && npm --prefix gst/web test   # web unit tests
+gst/.venv/Scripts/pip install -r gst/requirements-e2e.txt && gst/.venv/Scripts/python -m playwright install chromium
+npm --prefix gst/web run build && gst/.venv/Scripts/python -m pytest gst/tests/e2e -q   # browser smoke test
 python -m gst.rules.cli --unverified                # legal values still awaiting verification
 
 # Run locally: API on :8100, web on :5180 (sign-in codes print in the API log)
