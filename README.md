@@ -8,6 +8,21 @@
 
 ---
 
+## 🛡️ New: Notice Shield (GST v1, in development)
+
+This repo is evolving into **Notice Shield**, a pre-filing GST check for small Indian businesses that file GSTR-1 and GSTR-3B monthly, built to work alongside their CA. The new product lives in [`gst/`](gst/); the brand-compliance app below is unchanged (tagged `brandsentry-v0.3`).
+
+- Plan: [`docs/V1_PLAN.md`](docs/V1_PLAN.md) · Decisions: [`docs/DECISIONS.md`](docs/DECISIONS.md)
+- Rules engine (M1): [`gst/rules/`](gst/rules/), every legal value in [`gst_rules.yaml`](gst/rules/gst_rules.yaml) with source and verification status
+
+```bash
+pip install -r gst/requirements.txt
+python -m pytest gst/tests -q              # rules engine tests
+python -m gst.rules.cli --unverified       # legal values still awaiting verification
+```
+
+---
+
 ## Overview
 
 BrandSentry AI is an **AI-powered, evidence-grounded, human-in-the-loop compliance review assistant**. Upload regulatory or brand guideline documents (PDF/TXT), paste marketing copy (or an image for OCR), and BrandSentry extracts each claim, retrieves matching guideline passages, and returns a `SUPPORTED`, `CONTRADICTED`, or `INSUFFICIENT_EVIDENCE` verdict with verbatim citations, an explanation, and — where safe — a draft correction marked for human review.

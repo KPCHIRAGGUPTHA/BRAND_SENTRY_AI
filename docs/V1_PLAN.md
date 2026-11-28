@@ -1,6 +1,6 @@
 # Notice Shield (BrandSentry GST v1) — Plan
 
-**Status:** M0 approved 2026-11-28. M1 in progress.
+**Status:** M0 approved 2026-11-28. M1 complete 2026-11-28, awaiting review.
 **Decisions:** see [`DECISIONS.md`](DECISIONS.md).
 
 ## Who it's for
@@ -82,7 +82,7 @@ User, LoginCode, Business, CALink, Month, ReturnStatus, DueDateOverride, Upload,
 ## Milestones
 
 - [x] **M0** Recon & plan
-- [ ] **M1** Rules engine + `gst_rules.yaml` + tests (due dates, overrides, reminders, return status, late fee, interest, time bar)
+- [x] **M1** Rules engine + `gst_rules.yaml` + tests (due dates, overrides, reminders, return status, late fee, interest, time bar)
 - [ ] **M2** Register parsers + column mapping, manual 3B entry, matcher, C1–C5, golden-file tests. **GSTR-2B adapters only after real samples arrive**; `.xls` decided after samples
 - [ ] **M3** Auth, onboarding, monthly board, upload → traffic-light report, email reminders
 - [ ] **M4** Rules corpus, cited explanations, CA bundle, share links, CA view, Invite-your-CA
@@ -92,7 +92,7 @@ User, LoginCode, Business, CALink, Month, ReturnStatus, DueDateOverride, Upload,
 
 ## Legal values awaiting verification
 
-Every value in `gst/rules/gst_rules.yaml` with `verified_on: null` is unverified. `python -m gst.rules.config --unverified` prints the list. Items Chirag is sourcing:
+Every value in `gst/rules/gst_rules.yaml` with `verified_on: null` is unverified. `python -m gst.rules.cli --unverified` prints the list. Items Chirag is sourcing:
 
 - GSTR-1 late fee rates and caps (assumed same as 3B)
 - March 2026 GSTR-3B due-date extension (20 → 21 April): notification URL
