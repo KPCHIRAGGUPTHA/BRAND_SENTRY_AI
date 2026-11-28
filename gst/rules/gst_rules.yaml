@@ -16,7 +16,7 @@
 # product.* values are product choices (reminder timing, warning windows), not law.
 
 schema_version: 1
-rules_version: "2026-11-28.2"
+rules_version: "2026-11-28.3"
 
 legal:
   gstr1_due_day:
@@ -166,3 +166,15 @@ product:
   # Time-bar warning windows (days before last_day_to_file).
   time_bar_red_within_days: 90
   time_bar_yellow_within_days: 180
+
+  # --- Pre-filing checks (M2). Product choices, not law. ---
+  # Invoice matching (C3/C4): amounts within this many paise count as equal (rounding), and
+  # invoice dates within this many days count as the same date.
+  match_amount_tolerance_paise: 100
+  match_date_tolerance_days: 3
+  # Return-level comparisons (C1/C2): per-head differences up to this many paise are ignored.
+  aggregate_rounding_tolerance_paise: 100
+  # Severity of a positive gap. There is NO published "safe" threshold for DRC-01B/01C, so every
+  # gap above rounding is at least yellow; it is red from this amount OR this % of the base.
+  gap_red_min_paise: 100000
+  gap_red_min_pct: 1

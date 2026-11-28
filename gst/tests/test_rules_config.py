@@ -10,7 +10,9 @@ from gst.rules import Period, RuleNotAvailable, RulesConfigError
 from gst.rules.cli import main as cli_main
 from gst.rules.config import DEFAULT_RULES_PATH, REQUIRED_LEGAL_KEYS, parse_rules
 
-RULES_DIR = Path(__file__).resolve().parents[1] / "rules"
+GST_DIR = Path(__file__).resolve().parents[1]
+# Code where legal or threshold numbers would be dangerous: rules engine and checks.
+GUARDED_DIRS = (GST_DIR / "rules", GST_DIR / "checks")
 
 
 @pytest.fixture
@@ -128,7 +130,7 @@ _ALLOWED_NUMBERS = {0, 1, 2, 12, 100}
 def test_no_legal_magic_numbers_in_rule_code():
     """Legal values must live in gst_rules.yaml, never in code (spec + D15)."""
     offenders = []
-    for path in sorted(RULES_DIR.glob("*.py")):
+    for path in sorted(p for d in GUARDED_DIRS for p in d.glob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if (

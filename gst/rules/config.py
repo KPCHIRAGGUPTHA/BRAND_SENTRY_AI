@@ -39,6 +39,11 @@ REQUIRED_PRODUCT_KEYS = (
     "due_soon_days",
     "time_bar_red_within_days",
     "time_bar_yellow_within_days",
+    "match_amount_tolerance_paise",
+    "match_date_tolerance_days",
+    "aggregate_rounding_tolerance_paise",
+    "gap_red_min_paise",
+    "gap_red_min_pct",
 )
 _VERSION_FIELDS = {"value", "effective_from", "source_ref", "source_url", "verified_on", "todo"}
 
