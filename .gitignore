@@ -73,3 +73,9 @@ test-results/
 Thumbs.db
 *.swp
 *.swo
+
+# Notice Shield (gst/) local state: dev secrets, SQLite data, web build
+gst/.secrets/
+gst/.data/
+gst/web/node_modules/
+gst/web/dist/
