@@ -1,0 +1,17 @@
+{
+  "return.GSTR1": "GSTR-1",
+  "return.GSTR3B": "GSTR-3B",
+
+  "reminder.subject.before": "{return_name} for {period} is due on {due_date}",
+  "reminder.subject.due_today": "{return_name} for {period} is due today",
+  "reminder.subject.overdue": "{return_name} for {period} is overdue by {days_late} day(s)",
+  "reminder.body.before": "Hi {business_name},\n\nYour {return_name} for {period} is due on {due_date} ({days_left} day(s) left). Please check with your CA that it is ready.\n\nIf it is filed late, the late fee starts at {per_day} a day.",
+  "reminder.body.due_today": "Hi {business_name},\n\nYour {return_name} for {period} is due today ({due_date}). Please check with your CA that it gets filed today.\n\nFrom tomorrow, a late fee of {per_day} a day starts.",
+  "reminder.body.overdue": "Hi {business_name},\n\nYour {return_name} for {period} was due on {due_date} and is not marked as filed. It is {days_late} day(s) late.\n\nEstimated late fee so far: {late_fee}. {fee_trend}\n\nPlease ask your CA to file it as soon as possible. If it is already filed, mark it as filed in {product_name} to stop these reminders.",
+  "reminder.fee_trend.growing": "It grows by {per_day} a day, up to {cap}.",
+  "reminder.fee_trend.capped": "It has reached the maximum of {cap}.",
+  "reminder.footer": "{disclaimer}\n— {product_name}",
+
+  "chase.supplier": "Hello {supplier_name}, this is {business_name} (GSTIN {business_gstin}). These invoices are in our books but not in our GSTR-2B for {period}: {invoice_list}. Please report or correct them in your GSTR-1 so we can claim the input tax credit. Thank you.",
+  "chase.invoice": "{doc_number} dated {doc_date} (tax {tax})"
+}
