@@ -24,7 +24,7 @@ python -m venv gst/.venv && gst/.venv/Scripts/pip install -r gst/requirements.tx
 gst/.venv/Scripts/python -m pytest gst/tests -q     # backend suite (CI runs it on Python 3.11)
 npm --prefix gst/web install && npm --prefix gst/web test   # web unit tests
 gst/.venv/Scripts/pip install -r gst/requirements-e2e.txt && gst/.venv/Scripts/python -m playwright install chromium
-npm --prefix gst/web run build && gst/.venv/Scripts/python -m pytest gst/tests/e2e -q   # browser smoke test
+npm --prefix gst/web run build && gst/.venv/Scripts/python -m pytest gst/tests/e2e -q -m e2e   # browser smoke test (GST_E2E_CHANNEL=msedge to use Edge)
 python -m gst.rules.cli --unverified                # legal values still awaiting verification
 
 # Run locally: API on :8100, web on :5180 (sign-in codes print in the API log)
