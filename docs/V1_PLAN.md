@@ -1,6 +1,6 @@
 # Notice Shield (BrandSentry GST v1) — Plan
 
-**Status:** M0 and M1 approved 2026-11-28. M2 complete 2026-11-28 except the parts waiting for real samples (GSTR-2B adapters, return PDFs); awaiting review.
+**Status:** M0–M2 approved 2026-11-28. M3 complete 2026-11-28; awaiting review. Real GSTR-2B adapters and return PDFs still wait for samples.
 **Decisions:** see [`DECISIONS.md`](DECISIONS.md).
 
 ## Who it's for
@@ -88,9 +88,10 @@ User, LoginCode, Business, CALink, Month, ReturnStatus, DueDateOverride, Upload,
   - [ ] Real GSTR-2B JSON/Excel adapters — **waiting for samples**
   - [ ] GSTR-3B / GSTR-1 PDF parsing — **waiting for samples** (manual entry covers it)
   - [ ] `.xls` support — decide after samples
-- [ ] **M3** Auth, onboarding, monthly board, upload → traffic-light report, email reminders
+- [x] **M3** Email-code sign-in (rate limited), onboarding, monthly board, encrypted uploads with column mapping, manual 3B/GSTR-1 figures, traffic-light report with "not checked" list, demo shop, daily reminders (console email + in-app), phone-first web app at 360px. Screenshots: `docs/screenshots/m3/`
+  - [ ] Resend email — when the domain is ready
 - [ ] **M4** Rules corpus, cited explanations, CA bundle, share links, CA view, Invite-your-CA
-- [ ] **M5** Encryption, delete-my-data, audit log, disclaimer, Render + Neon deploy, demo account; retire the legacy API pinger
+- [ ] **M5** Delete-my-data, audit-log review, Render + Neon deploy (one service), seeded demo; retire the legacy API pinger. (Encryption at rest, audit logging and the disclaimer already landed in M3.)
 
 **Done when:** a shop owner can sign up, upload one month's 2B + purchase register (or type 3B values), and within 2 minutes see 🟢/🟡/🔴, understand why in plain words, and send a bundle to their CA, all on a phone.
 

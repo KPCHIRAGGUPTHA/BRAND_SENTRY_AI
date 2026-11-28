@@ -16,10 +16,17 @@ This repo is evolving into **Notice Shield**, a pre-filing GST check for small I
 - Rules engine (M1): [`gst/rules/`](gst/rules/), every legal value in [`gst_rules.yaml`](gst/rules/gst_rules.yaml) with source and verification status
 - Pre-filing checks (M2): [`gst/checks/`](gst/checks/) (C1–C7, no LLM), parsers in [`gst/parsers/`](gst/parsers/), golden months in [`gst/tests/golden/`](gst/tests/golden/)
 
+- App (M3): FastAPI in [`gst/api/`](gst/api/), phone-first web app in [`gst/web/`](gst/web/), screenshots in [`docs/screenshots/m3/`](docs/screenshots/m3/)
+
 ```bash
 python -m venv gst/.venv && gst/.venv/Scripts/pip install -r gst/requirements.txt   # bin/ on macOS/Linux
-gst/.venv/Scripts/python -m pytest gst/tests -q     # full GST suite (CI runs it on Python 3.11)
+gst/.venv/Scripts/python -m pytest gst/tests -q     # backend suite (CI runs it on Python 3.11)
+npm --prefix gst/web install && npm --prefix gst/web test   # web unit tests
 python -m gst.rules.cli --unverified                # legal values still awaiting verification
+
+# Run locally: API on :8100, web on :5180 (sign-in codes print in the API log)
+gst/.venv/Scripts/python -m uvicorn gst.api.app:app_factory --factory --port 8100
+npm --prefix gst/web run dev
 ```
 
 ---

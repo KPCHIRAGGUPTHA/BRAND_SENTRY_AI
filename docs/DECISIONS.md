@@ -102,3 +102,43 @@ Parsing a GSTR-3B or GSTR-1 PDF is deferred until real portal PDFs arrive. Manua
 
 ## D30. Open: how Tally books a supplier's credit note — TODO-VERIFY with samples
 `doc_type` describes the **supplier's** document, matching GSTR-2B. In Tally a supplier's credit note is often entered by the buyer as a "Debit Note" voucher (purchase return), which our type detection would read as a debit note. The golden fixtures use the supplier's terms. The real Tally/Vyapar/Busy samples decide whether purchase-register voucher types need inverting.
+
+## D31. Supplier credit notes missing from the books (M2 review, 2026-11-28)
+`C4_CREDIT_NOTE_NOT_IN_BOOKS`: a credit note in GSTR-2B (not rejected in IMS) that the books don't have. The supplier reduced tax, so ITC must come down. If 3B claims ITC from the books, it will exceed 2B (DRC-01C risk). It is graded by the same bands against books ITC, and credit notes are no longer listed under `C4_NOT_IN_BOOKS`.
+
+## D32. Every report says what was NOT checked
+`not_checked` replaces `skipped` in the report. It lists each check that couldn't run, with the inputs to upload, plus the GSTR-3B parts v1 never compares: imports 4A(1)/(2), inward-RCM ITC 4A(3) and ISD 4A(4). The UI shows it under every report, so 🟢 always reads as "safe in what we could check". `C1_RCM` is added when 3B has reverse-charge tax but no purchase register was uploaded.
+
+## D33. One service, same origin (M3)
+FastAPI serves the API under `/api/v1` and the built web app from `gst/web/dist`. The session cookie is then first-party on phones (no third-party-cookie problems in Safari/Chrome), and it is one Render service instead of two. In development, Vite proxies `/api` to the API.
+
+## D34. Sign-in details
+- **Codes:** 6 digits, 10 minutes, 5 tries. A new request cancels older codes.
+- **Rate limits:** 5 code requests per email per hour, 20 per IP per hour, and 30 verifies per IP per hour (settings, not law).
+- **Storage:** codes and session tokens are stored only as HMAC-SHA256 hashes.
+- **Session cookie:** httpOnly, `SameSite=Lax` (which also blocks cross-site form posts, so no CSRF token is needed in v1), Secure in production, 30 days.
+- **Email:** console backend until Resend is set up.
+
+## D35. Encryption at rest from M3
+Uploaded files are Fernet-encrypted before they reach the database. The key comes from `GST_FERNET_KEY`. In development a key is generated into `gst/.secrets/` (gitignored), and production refuses to start without it. Manual return figures are not encrypted (small summary numbers, not registers); M5 may revisit this.
+
+## D36. Demo shop is a separate business
+"Try with demo data" creates a per-user demo business (`is_demo`) loaded from the purchase-side golden month, which stays the single source of truth. Demo data never mixes with the user's real months (the demo month is October 2026, which is also a new user's first real month). Demo shops get no reminders, and their column mappings aren't remembered. The UI shows a "Demo shop" banner with a way back.
+
+## D37. The board starts at the month due now
+A new business's board starts at the month whose returns are due this month (`first_period`). Earlier months are not shown as 🔴 overdue just because they were never marked filed. Months with data (and the last 6 due months) appear after that.
+
+## D38. One upload per kind per month; mappings remembered by header layout
+A new purchase register for a month replaces the old one. The first upload of a given export layout shows the column-mapping step. After confirmation the mapping is saved by header fingerprint, so the same Tally/Vyapar/Busy export maps itself next time.
+
+## D39. GSTR-2B upload stays "coming soon" for real users
+Until real 2B adapters exist (waiting for samples), the GSTR-2B upload accepts only the internal JSON test format, and only when `GST_ALLOW_TEST_2B` is on (default on in development, off in production). Real users see "coming soon"; manual 3B entry and registers still work.
+
+## D40. Status rules in the UI
+- **Status card:** 🔴 "Fix now before filing", 🟡 "Check these with your CA", 🟢 "Looks safe", plus counts and the late fee so far.
+- **Findings order:** 🔴 first, then 🟡, each in check order. Routine green filing lines are left out of the problem list.
+- **"Send to my CA"** is always visible; until M4 it explains what's coming.
+- **Text:** every user-facing sentence lives in `gst/web/src/strings/en.json` (kn/hi fall back to English). A test fails if any finding in a golden month renders with a missing string or an unfilled placeholder.
+
+## D41. Playwright smoke test moves to M4
+The end-to-end smoke test is defined as upload → report → CA bundle, so it lands with the bundle in M4. M3 is covered by API tests (the full upload → mapping → figures → check flow through HTTP equals the golden report), web unit tests, and manual checks at 360px.
