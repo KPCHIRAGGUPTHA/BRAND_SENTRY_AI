@@ -14,11 +14,12 @@ This repo is evolving into **Notice Shield**, a pre-filing GST check for small I
 
 - Plan: [`docs/V1_PLAN.md`](docs/V1_PLAN.md) · Decisions: [`docs/DECISIONS.md`](docs/DECISIONS.md)
 - Rules engine (M1): [`gst/rules/`](gst/rules/), every legal value in [`gst_rules.yaml`](gst/rules/gst_rules.yaml) with source and verification status
+- Pre-filing checks (M2): [`gst/checks/`](gst/checks/) (C1–C7, no LLM), parsers in [`gst/parsers/`](gst/parsers/), golden months in [`gst/tests/golden/`](gst/tests/golden/)
 
 ```bash
-pip install -r gst/requirements.txt
-python -m pytest gst/tests -q              # rules engine tests
-python -m gst.rules.cli --unverified       # legal values still awaiting verification
+python -m venv gst/.venv && gst/.venv/Scripts/pip install -r gst/requirements.txt   # bin/ on macOS/Linux
+gst/.venv/Scripts/python -m pytest gst/tests -q     # full GST suite (CI runs it on Python 3.11)
+python -m gst.rules.cli --unverified                # legal values still awaiting verification
 ```
 
 ---

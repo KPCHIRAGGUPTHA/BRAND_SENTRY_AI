@@ -1,6 +1,6 @@
 # Notice Shield (BrandSentry GST v1) — Plan
 
-**Status:** M0 approved 2026-11-28. M1 complete 2026-11-28, awaiting review.
+**Status:** M0 and M1 approved 2026-11-28. M2 complete 2026-11-28 except the parts waiting for real samples (GSTR-2B adapters, return PDFs); awaiting review.
 **Decisions:** see [`DECISIONS.md`](DECISIONS.md).
 
 ## Who it's for
@@ -33,6 +33,7 @@ Strategy constraints: do less on purpose; work with the CA, never against them; 
 | C4 | 2B invoices missing from books | Missed ITC / possible misuse of GSTIN |
 | C5 | Hard-lock warning: if C1 shows a gap, ask CA about GSTR-1A **before** filing 3B | Locked 3B Table 3 |
 | C6 | Due date / late fee / time bar | Late fees, permanent bar |
+| C7 | Tax-head mismatch (IGST vs CGST+SGST), at return and invoice level | Tax under the wrong head |
 
 IMS buckets for 2B invoices: **accepted** → normal; **pending** → 🟡; **rejected** → 🔴 "don't claim".
 
@@ -83,7 +84,10 @@ User, LoginCode, Business, CALink, Month, ReturnStatus, DueDateOverride, Upload,
 
 - [x] **M0** Recon & plan
 - [x] **M1** Rules engine + `gst_rules.yaml` + tests (due dates, overrides, reminders, return status, late fee, interest, time bar)
-- [ ] **M2** Register parsers + column mapping, manual 3B entry, matcher, C1–C5, golden-file tests. **GSTR-2B adapters only after real samples arrive**; `.xls` decided after samples
+- [x] **M2** Internal model (documents, GSTR-2B with IMS buckets, 3B/GSTR-1 figures), register parsers (CSV/XLSX) with column auto-mapping, manual 3B/GSTR-1 entry, invoice matcher, checks C1–C7, four golden months
+  - [ ] Real GSTR-2B JSON/Excel adapters — **waiting for samples**
+  - [ ] GSTR-3B / GSTR-1 PDF parsing — **waiting for samples** (manual entry covers it)
+  - [ ] `.xls` support — decide after samples
 - [ ] **M3** Auth, onboarding, monthly board, upload → traffic-light report, email reminders
 - [ ] **M4** Rules corpus, cited explanations, CA bundle, share links, CA view, Invite-your-CA
 - [ ] **M5** Encryption, delete-my-data, audit log, disclaimer, Render + Neon deploy, demo account; retire the legacy API pinger

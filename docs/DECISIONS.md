@@ -61,3 +61,44 @@ Reverses the M1 "nothing after the due date" rule. Reminders go out at T-5, T-2,
 
 ## D19. CI
 `.github/workflows/gst-tests.yml` runs the full `gst/tests` suite on Python 3.11 (the production Docker version) on every push to any branch.
+
+## D20. A loose internal model that every source maps into (M2)
+`gst/model/` holds `Document` (invoices, credit and debit notes from any source), `Gstr2b`, `Gstr3bFigures` and `Gstr1Figures`. Checks only ever see this model. Amounts are positive paise and the document type carries the sign. For GSTR-2B rows the adapter sets `ims_status` (IMS "no action" is deemed accepted → `accepted`), `itc` (the ITC this row makes available in this 2B, already signed; for an amendment the adapter decides whether that is the full revised tax or only the difference), and amendment fields (`original_doc_number`, `original_period`). Anything else from the source goes untouched into `extra`. Real 2B JSON/Excel adapters will be written against your samples; until then golden months use the internal JSON form.
+
+## D21. C2 compares 3B Table 4A(5) with accepted, non-RCM 2B ITC — TODO-VERIFY
+Rule 88D compares ITC claimed in GSTR-3B with ITC available in GSTR-2B. v1 compares Table 4A(5) "all other ITC" only, against 2B rows that are not reverse-charge and are accepted in IMS. Pending and rejected rows are excluded from "available". Imports (4A1/4A2), inward RCM (4A3) and ISD (4A4) are not compared yet. **Needs CA confirmation of which 3B tables the DRC-01C comparison uses.**
+
+## D22. Invoice matching
+Key: supplier GSTIN + document type + normalized number + date ±3 days + taxable value and total tax ±₹1 (all in `product:` config). Numbers are compared ignoring case, spaces and separators, with leading zeros dropped from each number part (`INV/001` = `inv-1`). The three passes are one-to-one and run in a fixed sort order, so results don't depend on file row order:
+1. **exact**: same number, close date and amounts;
+2. **probable by number**: the same number (or an amendment's original number) but a different date or amount;
+3. **probable by amounts**: same date and amounts with a different number, only when there's a single candidate both ways.
+
+The GSTIN is always part of the key, so the same invoice number from two suppliers never cross-matches.
+
+## D23. Reverse charge
+RCM documents are left out of invoice matching (C3/C4) and of 4A(5) available ITC. Reverse-charge tax in the purchase register is compared with 3B Table 3.1(d) as `C1_RCM_LIABILITY_GAP`. That table isn't auto-populated from GSTR-1, so this gap **never** triggers the hard-lock warning (C5). Outward supplies where the recipient pays are excluded from the seller's C1 liability.
+
+## D24. Tax-head mismatch is its own finding (C7)
+- **Return level (C1 outward, C2 ITC):** per-head differences up to ₹1 are treated as rounding. If IGST moves one way and CGST+SGST the other, the overlapping amount is reported as `C7_OUTWARD_HEAD_MISMATCH` / `C7_ITC_HEAD_MISMATCH`. Only what remains counts as a C1/C2 gap, so a wrong head is never double-counted as both a shortfall and an excess.
+- **Invoice level:** a matched invoice whose total tax agrees but whose heads differ (e.g. supplier charged IGST, books show CGST+SGST) is `C7_INVOICE_HEAD_MISMATCH`.
+- **Limitation:** when a real under-report happens on the same side as a head shift, return-level totals can't separate them. The invoice-level C7 still shows the cause.
+
+## D25. Severity
+- **Gap-graded findings (C1, C2, C3 missing-from-2B, return-level C7):** every positive gap above rounding is at least 🟡. It turns 🔴 from ₹1,000 **or** 1% of the base (configurable). The % comparison uses the exact ratio; the 2-decimal `pct` is for display only.
+- **Fixed colours:** IMS rejected 🔴 ("don't claim"). Yellow: IMS pending, probable matches, 2B-not-in-books (C4), invoice-level C7, "3B higher than GSTR-1" (`C1_3B_HIGHER`), unclaimed ITC (`C2_ITC_NOT_CLAIMED`).
+
+## D26. What C3 and C4 leave out
+C3 (books not in 2B) lists invoices and debit notes only. A credit note in your books reduces ITC whatever the supplier reports, so it never puts ITC at risk. C4 (2B not in books) leaves out rows you already rejected in IMS. Purchases with no supplier GSTIN are treated as unregistered and kept out of matching, with a parser warning.
+
+## D27. C1 source and C5 timing
+C1 uses GSTR-1 figures when given, else the sales register, and compares them with 3B 3.1(a)+(b). C5 fires only when the hard-lock applies to the period, C1 found an outward gap or head mismatch, **and 3B is not yet filed**. After filing, the GSTR-1A-before-3B route is gone and the C1 finding stands on its own.
+
+## D28. Graceful degradation
+Any subset of inputs works. A check whose inputs are missing is listed under `skipped` with what to upload. If both notice-risk checks (C1 and C2) are skipped, the month is at least 🟡, even if C6 is green: "we couldn't check" is never shown as safe.
+
+## D29. Return PDFs wait for samples, like GSTR-2B
+Parsing a GSTR-3B or GSTR-1 PDF is deferred until real portal PDFs arrive. Manual entry of 3.1(a), 3.1(b), 3.1(d) and 4A(5) always works (other tables are accepted and stored but not yet used).
+
+## D30. Open: how Tally books a supplier's credit note — TODO-VERIFY with samples
+`doc_type` describes the **supplier's** document, matching GSTR-2B. In Tally a supplier's credit note is often entered by the buyer as a "Debit Note" voucher (purchase return), which our type detection would read as a debit note. The golden fixtures use the supplier's terms. The real Tally/Vyapar/Busy samples decide whether purchase-register voucher types need inverting.
