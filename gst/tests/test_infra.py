@@ -1,4 +1,6 @@
 """Migrations match the models; production refuses to start without secrets; encryption round-trips."""
+from pathlib import Path
+
 import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
@@ -49,3 +51,16 @@ def test_dev_secrets_are_gitignored():
     out = subprocess.run(["git", "check-ignore", "gst/.secrets/fernet.key", "gst/.data/gst.db"], cwd=root,
                          capture_output=True, text=True)
     assert out.stdout.split() == ["gst/.secrets/fernet.key", "gst/.data/gst.db"]
+
+
+@pytest.mark.skipif(not (Path(__file__).resolve().parents[1] / "web" / "dist" / "index.html").exists(),
+                    reason="web app not built (npm --prefix gst/web run build)")
+def test_api_serves_the_built_web_app_on_the_same_origin():
+    from gst.tests.api_helpers import make_client
+
+    c = make_client()
+    page = c.get("/")
+    assert page.status_code == 200 and '<div id="root">' in page.text
+    assert c.get("/month/2026-10").status_code == 200          # SPA fallback
+    assert c.get("/api/v1/health").json()["status"] == "ok"   # API still wins
+    assert c.get("/api/v1/me").status_code == 401

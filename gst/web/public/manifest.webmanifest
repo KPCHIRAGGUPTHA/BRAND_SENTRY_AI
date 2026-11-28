@@ -1,0 +1,9 @@
+{
+  "name": "Notice Shield",
+  "short_name": "Notice Shield",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0f5132",
+  "icons": []
+}
