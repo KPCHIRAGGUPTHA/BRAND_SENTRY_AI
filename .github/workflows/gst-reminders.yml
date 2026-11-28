@@ -1,0 +1,28 @@
+name: GST daily reminders
+
+# Calls the Notice Shield reminder job once a day (Render cron jobs are paid; see DECISIONS D9).
+# Needs repository secrets GST_API_URL (e.g. https://notice-shield.onrender.com) and GST_INTERNAL_SECRET.
+# Until both exist (M5 deploy) the job exits without doing anything.
+
+on:
+  schedule:
+    - cron: '30 2 * * *'   # 08:00 IST
+  workflow_dispatch:
+
+jobs:
+  run-reminders:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger reminder job
+        env:
+          GST_API_URL: ${{ secrets.GST_API_URL }}
+          GST_INTERNAL_SECRET: ${{ secrets.GST_INTERNAL_SECRET }}
+        run: |
+          if [ -z "$GST_API_URL" ] || [ -z "$GST_INTERNAL_SECRET" ]; then
+            echo "GST_API_URL / GST_INTERNAL_SECRET not configured yet; skipping."
+            exit 0
+          fi
+          # Free-tier services sleep: allow time for a cold start.
+          curl --fail --silent --show-error --max-time 120 --retry 3 --retry-delay 20 \
+            -X POST -H "X-Internal-Secret: $GST_INTERNAL_SECRET" \
+            "$GST_API_URL/api/v1/internal/reminders/run"
