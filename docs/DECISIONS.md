@@ -47,8 +47,17 @@ Each value in `gst_rules.yaml` is a list of versions with `effective_from`; the 
 ## D15. Unverified values are explicit, never hidden (M1)
 Every rule value carries `source_ref`, `source_url` and `verified_on`. Nothing is marked verified until Chirag or the CA checks it against the source; `verified_on: null` means unverified and a `todo` note says what to check. A test fails if a rule module contains a numeric literal outside a tiny allow-list, so legal numbers can't leak into code.
 
-## D16. Due dates don't move for weekends or holidays (M1)
-GST due dates only change by government notification, so the engine applies no automatic weekend/holiday shift. Changes come in as admin due-date overrides with a source URL.
+## D16. Due dates don't move for weekends or holidays (M1) — TODO-VERIFY
+GST due dates only change by government notification, so the engine applies no automatic weekend/holiday shift. Changes come in as admin due-date overrides with a source URL. This is an assumption, recorded as `due_date_weekend_holiday_shift: false` (unverified) in `gst_rules.yaml`; if it is ever set to true the engine refuses to compute due dates rather than silently ignoring it.
 
 ## D17. Product thresholds live beside legal values but are labelled as product choices (M1)
 Reminder offsets (T-5/T-2/T-0), "due soon" window and time-bar warning windows are in the `product:` section of the YAML. They need no legal source and are tuned for the user, not the law.
+
+## D18. Overdue reminders continue until filed (M1 review, 2026-11-28)
+Reverses the M1 "nothing after the due date" rule. Reminders go out at T-5, T-2, T-0, then overdue at T+1, T+3, T+7 and every 7 days after that until the return is marked filed (all in `product:` config). Each overdue reminder shows the running late-fee estimate and whether it is still growing or has hit the cap. Choices made:
+- **The linked CA is copied on overdue reminders only.** Before the due date the owner alone is reminded, so the CA's inbox isn't flooded across all their clients.
+- **Reminders stop once the 3-year time bar passes**, because the return can no longer be filed; the time-bar warning takes over.
+- **A missed cron day never causes a burst**: only the most recent unsent reminder goes out.
+
+## D19. CI
+`.github/workflows/gst-tests.yml` runs the full `gst/tests` suite on Python 3.11 (the production Docker version) on every push to any branch.
