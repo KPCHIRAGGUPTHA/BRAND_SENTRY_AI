@@ -101,3 +101,16 @@ input:focus, select:focus { outline: 3px solid #9fd3b4; border-color: var(--bran
 .heads label { font-size: 13px; color: var(--muted); }
 .heads input { font-size: 17px; padding: 10px; }
 .code-input { letter-spacing: 8px; font-size: 28px; text-align: center; }
+
+/* M4 */
+.demo-banner.client { background: #1d3557; }
+.why { margin-top: 8px; font-size: 15px; }
+.why summary { color: var(--brand); cursor: pointer; font-weight: 700; }
+.why p { margin: 6px 0; }
+.quote { margin: 6px 0; padding: 8px 10px; border-left: 3px solid var(--line); background: #fff; font-size: 14px; color: #333; white-space: pre-wrap; }
+.btn.whatsapp { background: #1f8f4e; color: #fff; text-align: center; text-decoration: none; }
+a.btn { text-align: center; text-decoration: none; }
+a.btn.secondary { display: block; }
+.sheet-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; z-index: 20; }
+.sheet { background: #fff; width: 100%; max-width: 480px; max-height: 88vh; overflow-y: auto; border-radius: 18px 18px 0 0; padding: 18px 16px 24px; }
+.sheet h2 { margin-top: 0; }
