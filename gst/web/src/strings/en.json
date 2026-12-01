@@ -192,5 +192,19 @@
   "settings.ai_off": "Off",
   "board.settings": "Settings",
   "board.title_ca": "Months",
-  "ca.accept_body_signed_in": "A business wants you to see their monthly GST checks (read-only). Accept to see their months."
+  "ca.accept_body_signed_in": "A business wants you to see their monthly GST checks (read-only). Accept to see their months.",
+  "wa.title": "WhatsApp reminders",
+  "wa.phone": "Your WhatsApp number",
+  "wa.phone_hint": "10-digit mobile number",
+  "wa.on": "WhatsApp reminders are on for {phone}.",
+  "wa.off": "WhatsApp reminders are off. We'll email you instead.",
+  "wa.turn_on": "Turn on WhatsApp reminders",
+  "wa.turn_off": "Turn off WhatsApp reminders",
+  "wa.save": "Save",
+  "wa.consent_required": "Please tick the box to agree.",
+  "wa.invalid_phone": "Please enter a 10-digit Indian mobile number.",
+  "wa.stop_hint": "You can also reply STOP on WhatsApp any time.",
+  "wa.dry_run": "Test mode: WhatsApp messages are not sent yet; you'll get email.",
+  "wa.ca_title": "WhatsApp copies of overdue reminders",
+  "wa.ca_body": "Get a WhatsApp message when a client's return is overdue (instead of email)."
 }

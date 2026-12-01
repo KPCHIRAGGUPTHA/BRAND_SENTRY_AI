@@ -3,6 +3,7 @@ import { api, type BusinessProfile, type CaLinkState } from '../api';
 import { shortDate } from '../format';
 import { t } from '../i18n';
 import { go } from '../router';
+import WhatsAppOptIn from './WhatsAppOptIn';
 
 export default function Settings({ onSignOut }: { onSignOut: () => void }) {
   const [biz, setBiz] = useState<BusinessProfile | null>(null);
@@ -40,6 +41,8 @@ export default function Settings({ onSignOut }: { onSignOut: () => void }) {
         )}
         {(ca.active || ca.pending) && <button className="btn secondary" onClick={async () => setCa(await api.caRevoke())}>{t('settings.ca_revoke')}</button>}
       </div>
+
+      <WhatsAppOptIn title={t('wa.title')} />
 
       <div className="card">
         <h2>{t('settings.ai')}</h2>

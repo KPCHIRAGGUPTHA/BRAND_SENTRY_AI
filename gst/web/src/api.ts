@@ -59,6 +59,8 @@ export interface CaLinkState { active: { email: string; since: string } | null; 
 export interface ShareLinkView { id: number; expires_at: string; views: number; revoked: boolean; token?: string; path?: string; url?: string }
 export interface ClientRow { business_id: number; name: string; gstin: string; light: Light; months: MonthRow[] }
 
+export interface WhatsAppState { phone: string; has_phone: boolean; opted_in: boolean; opted_in_at: string | null; consent_text: string; consent_version: string; mode: 'dry_run' | 'live' }
+
 export class ApiError extends Error {
   constructor(public status: number, public detail: string, public body: Record<string, any>) {
     super(detail);
@@ -98,7 +100,7 @@ export const api = {
   verifyCode: (email: string, code: string) => call<Me>('POST', '/auth/otp/verify', { email, code }, unscoped),
   logout: () => call('POST', '/auth/logout', undefined, unscoped),
   checkGstin: (gstin: string) => call<{ valid: boolean; state: string | null }>('GET', `/gstin/check?gstin=${encodeURIComponent(gstin)}`, undefined, unscoped),
-  createBusiness: (body: Record<string, string>) => call('POST', '/business', body, unscoped),
+  createBusiness: (body: Record<string, string | boolean>) => call('POST', '/business', body, unscoped),
   business: () => call<BusinessProfile>('GET', '/business'),
   patchBusiness: (body: Partial<BusinessProfile>) => call<BusinessProfile>('PATCH', '/business', body),
   waitlist: (email: string, reason: string) => call('POST', '/waitlist', { email, reason }, unscoped),
@@ -126,5 +128,7 @@ export const api = {
   caInvite: (email?: string) => call<CaLinkState & { url: string; emailed_to: string | null }>('POST', '/ca/invite', email ? { email } : {}),
   caRevoke: () => call<CaLinkState>('DELETE', '/ca/link'),
   caAccept: (token: string) => call<{ business_id: number; business_name: string }>('POST', `/ca/accept/${token}`, undefined, unscoped),
+  whatsapp: () => call<WhatsAppState>('GET', '/me/whatsapp', undefined, unscoped),
+  setWhatsapp: (body: { phone?: string; opt_in: boolean; consent?: boolean }) => call<WhatsAppState>('PUT', '/me/whatsapp', body, unscoped),
   caClients: () => call<{ clients: ClientRow[] }>('GET', '/ca/clients', undefined, unscoped),
 };

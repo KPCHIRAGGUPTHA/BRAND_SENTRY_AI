@@ -7,7 +7,10 @@ const FREQS = ['monthly', 'quarterly', 'composition'];
 const BANDS = ['upto_1_5cr', '1_5cr_to_5cr', 'above_5cr'];
 
 export default function Onboarding({ onDone }: { onDone: () => void }) {
-  const [f, setF] = useState({ name: '', gstin: '', business_type: 'retail', filing_frequency: 'monthly', turnover_band: 'upto_1_5cr', ca_name: '', ca_email: '', ca_phone: '' });
+  const [f, setF] = useState({ name: '', gstin: '', business_type: 'retail', filing_frequency: 'monthly', turnover_band: 'upto_1_5cr', ca_name: '', ca_email: '', ca_phone: '', wa_phone: '' });
+  const [waConsent, setWaConsent] = useState(false);
+  const [consentText, setConsentText] = useState('');
+  useEffect(() => { api.whatsapp().then((w) => setConsentText(w.consent_text)).catch(() => undefined); }, []);
   const [gstinState, setGstinState] = useState<{ valid: boolean; state: string | null } | null>(null);
   const [error, setError] = useState('');
   const [waitEmail, setWaitEmail] = useState('');
@@ -26,8 +29,9 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
   const submit = async (ev: React.FormEvent) => {
     ev.preventDefault();
     setError('');
-    try { await api.createBusiness(f); onDone(); } catch (e) {
-      setError(e instanceof ApiError && e.detail.startsWith('invalid_') ? t(`onb.err.${e.detail}`) : t('common.error'));
+    try { await api.createBusiness({ ...f, wa_opt_in: waConsent }); onDone(); } catch (e) {
+      setError(e instanceof ApiError && e.detail === 'invalid_phone' ? t('wa.invalid_phone')
+        : e instanceof ApiError && e.detail.startsWith('invalid_') ? t(`onb.err.${e.detail}`) : t('common.error'));
     }
   };
 
@@ -76,6 +80,16 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
               {BANDS.map((v) => <option key={v} value={v}>{t(`onb.turnover.${v}`)}</option>)}
             </select>
 
+            <h2 style={{ marginTop: 22 }}>{t('wa.title')} <span className="muted small">({t('common.optional')})</span></h2>
+            <label className="field" htmlFor="wa_phone">{t('wa.phone')}</label>
+            <input id="wa_phone" type="tel" inputMode="tel" autoComplete="tel" placeholder={t('wa.phone_hint')} value={f.wa_phone} onChange={set('wa_phone')} />
+            {consentText && (
+              <label className="consent">
+                <input type="checkbox" checked={waConsent} onChange={(e) => setWaConsent(e.target.checked)} />
+                <span>{consentText}</span>
+              </label>
+            )}
+
             <h2 style={{ marginTop: 22 }}>{t('onb.ca_section')} <span className="muted small">({t('common.optional')})</span></h2>
             <p className="muted small">{t('onb.ca_hint')}</p>
             <label className="field" htmlFor="ca_name">{t('onb.ca_name')}</label>
@@ -86,7 +100,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
             <input id="ca_phone" type="tel" inputMode="tel" value={f.ca_phone} onChange={set('ca_phone')} />
 
             {error && <p className="hint err" role="alert">{error}</p>}
-            <button className="btn primary" disabled={!f.name || gstinState?.valid === false}>{t('onb.submit')}</button>
+            <button className="btn primary" disabled={!f.name || gstinState?.valid === false || (waConsent && !f.wa_phone)}>{t('onb.submit')}</button>
           </>
         )}
       </form>

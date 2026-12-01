@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { ApiError, api, type ClientRow } from '../api';
 import { t } from '../i18n';
 import { go } from '../router';
+import WhatsAppOptIn from './WhatsAppOptIn';
+
+const RANK = { red: 0, yellow: 1, green: 2 } as const;
 
 export function CaHome({ onSignOut }: { onSignOut: () => void }) {
   const [clients, setClients] = useState<ClientRow[] | null>(null);
@@ -20,12 +23,17 @@ export function CaHome({ onSignOut }: { onSignOut: () => void }) {
           <span style={{ flex: 1 }}>
             <span className="title">{c.name}</span>
             <span className="ret-line" style={{ display: 'block' }}>GSTIN {c.gstin}</span>
-            {c.months[0] && c.months[0].returns.map((r) => (
-              <span key={r.return_type} className={`ret-line ${r.light}`} style={{ display: 'block' }}>{c.months[0].label} · {r.text}</span>
-            ))}
+            {(() => {
+              // Show the month that sets the client's colour (worst first, then most recent).
+              const m = [...c.months].sort((a, b) => RANK[a.light] - RANK[b.light])[0];
+              return m?.returns.map((r) => (
+                <span key={r.return_type} className={`ret-line ${r.light}`} style={{ display: 'block' }}>{m.label} · {r.text}</span>
+              ));
+            })()}
           </span>
         </button>
       ))}
+      {clients.length > 0 && <WhatsAppOptIn title={t('wa.ca_title')} body={t('wa.ca_body')} />}
     </>
   );
 }
