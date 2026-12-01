@@ -1,6 +1,6 @@
 # Notice Shield (BrandSentry GST v1) — Plan
 
-**Status:** M0–M3 approved 2026-11-28. M4 complete 2026-11-28; awaiting review. Next: M4b (WhatsApp), then M5. Real GSTR-2B adapters and return PDFs still wait for samples; rules-corpus texts wait for Chirag.
+**Status:** M0–M4 approved. M4b complete 2026-12-01 (dry-run); awaiting review. Next: M5 (hardening + Render/Neon deploy), then live WhatsApp credentials against the deployed URL, then **feature freeze** — further changes come from real user feedback. Still waiting on: real GSTR-2B samples, rules-corpus texts, legal-value verification.
 **Decisions:** see [`DECISIONS.md`](DECISIONS.md).
 
 ## Who it's for
@@ -92,7 +92,8 @@ User, LoginCode, Business, CALink, Month, ReturnStatus, DueDateOverride, Upload,
   - [ ] Resend email — when the domain is ready
 - [x] **M4** Rules corpus (manifest; official texts to paste), cited explanations with fail-closed fallback and opt-in AI rewording, PDF/Excel/ZIP bundle, expiring share links, Invite-your-CA, read-only CA view, settings, Playwright smoke test
   - [ ] Paste official texts into `rules_corpus/texts/` (Chirag + CA)
-- [ ] **M4b** WhatsApp Cloud API (direct): utility templates (due, overdue with running fee, report ready, CA copy), phone + explicit opt-in with consent timestamp, STOP/settings opt-out, signed webhook (status + STOP; ready to grow into a v1.5 two-way bot), email fallback, dry-run until Meta credentials exist, `docs/WHATSAPP_SETUP.md`
+- [x] **M4b** WhatsApp Cloud API in dry-run: four utility templates in config (en; kn/hi ready), explicit opt-in with consent timestamp/version (owners and CAs), STOP/START + settings opt-out, signed webhook (verify handshake, delivery statuses, extensible inbound router), email fallback, report-ready alert with `/r/<period>` deep link, `docs/WHATSAPP_SETUP.md`
+  - [ ] Meta setup + live credentials after M5 deploy (Chirag, following `docs/WHATSAPP_SETUP.md`)
 - [ ] **M5** Delete-my-data, encrypt typed 3B/GSTR-1 figures, audit-log review, Render + Neon deploy (one service), seeded demo; retire the legacy API pinger. (File encryption, audit logging and the disclaimer already landed in M3.)
 
 **Done when:** a shop owner can sign up, upload one month's 2B + purchase register (or type 3B values), and within 2 minutes see 🟢/🟡/🔴, understand why in plain words, and send a bundle to their CA, all on a phone.

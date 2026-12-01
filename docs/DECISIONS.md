@@ -175,3 +175,35 @@ Gemini (configurable via `GST_LLM_MODEL`, default `gemini-2.5-flash` — TODO-VE
 
 ## D49. Playwright smoke test in CI
 `gst/tests/e2e/test_smoke.py` runs a real server (API + built web app) and Chromium at 360px. It covers sign-in, onboarding, upload + column mapping, the 2B test file, typed figures, marking filed, the check, the share link and wa.me link, the ZIP download, and the CA opening the link signed-out and downloading the PDF. It runs as its own CI job; locally it skips unless Playwright and the web build are present.
+
+## D50. Share links hide the GSTIN and ask not to be indexed (M4 review, 2026-12-01)
+Through a share link, the business GSTIN shows only its last 4 characters (page, PDF, Excel) and file names don't contain it. Every response carries `X-Robots-Tag: noindex, nofollow, noarchive` and `Referrer-Policy: no-referrer`, and the web app has matching meta tags. Supplier GSTINs in the findings stay visible, because the CA needs them to act.
+
+## D51. WhatsApp via the Cloud API directly, dry-run first (M4b)
+`GST_WA_MODE=dry_run` (default) logs every message and records it as `dry_run`. It **never counts as delivered**, so email still goes out and nobody misses a reminder before the Meta credentials exist. `live` posts to the Graph API and refuses to start without the token, phone number ID, app secret and verify token. The Graph API version is one setting, TODO-VERIFY at setup.
+
+## D52. Consent is per person, explicit, and recorded
+WhatsApp messages go only to users who ticked the consent box: owners at onboarding or in Settings, CAs on their client list. We store the number (India mobiles only in v1, with country code), the opt-in time and the consent-text version. A number entered without ticking the box sends nothing. A CA phone typed by the owner is **not** consent from the CA, so CAs get WhatsApp copies only after opting in themselves.
+
+## D53. Channel choice and fallback
+- In-app reminders always.
+- The **owner** gets WhatsApp if opted in. If not opted in, or the send fails (including dry-run), they get email.
+- On overdue reminders the **CA** gets WhatsApp if the CA opted in, otherwise email.
+- The in-app record marks a reminder as sent, so the daily job stays idempotent whatever channels were used.
+
+## D54. "Report ready" is WhatsApp-only
+After an owner runs a check on their real business, opted-in owners get the `report_ready` template with an **Open report** button (`/r/<period>`, which redirects to the sign-in-protected month screen), at most once per month per day. There's no email fallback: the owner is already looking at the report, so email would be noise.
+
+## D55. Templates live in config and stay in sync with the setup doc
+`gst/notify/whatsapp_templates.yaml` holds the four utility templates (`due_reminder`, `overdue_reminder`, `report_ready`, `ca_overdue_copy`), footers, samples, session replies and the consent text. English is complete; Kannada and Hindi are placeholders that fall back to English until approved. Loading validates Meta's rules: utility category, variables numbered 1..n with samples, the body not starting or ending with a variable, no adjacent variables, ≤1024 characters. A test checks that `docs/WHATSAPP_SETUP.md` contains every template exactly as the code sends it.
+
+## D56. Webhook: signed, idempotent, minimal, ready to grow
+- `GET /api/v1/webhooks/whatsapp` answers Meta's verify-token handshake. `POST` rejects unsigned or wrongly signed calls (401) and is disabled without an app secret (503).
+- **Delivery statuses** update the message log and never go backwards (delivered after read is ignored); failures keep Meta's error code.
+- **Inbound messages** are de-duplicated by WhatsApp message ID and routed by type through `InboundRouter`.
+  - v1 handles text only: `STOP` and its synonyms opt out every account with that number (with one confirmation), and `START` opts back in.
+  - Anything else gets one "this number only sends reminders" reply per day. Other message types are recorded as unsupported.
+- **No message text is stored in v1.** v1.5 adds handlers (a 2B document, a conversational bot) without touching signature checks, de-duplication or statuses.
+
+## D57. The CA client card shows the month that sets its colour
+A CA's client card is coloured by the client's worst month, so it now lists that month's returns (worst first, then most recent) rather than always the newest month.
