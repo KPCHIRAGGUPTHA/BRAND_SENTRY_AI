@@ -21,14 +21,15 @@ SHOP = {
 }
 
 
-def make_client(now=datetime(2026, 11, 15, 6, 0), corpus=None, rewriter=None, **overrides):
+def make_client(now=datetime(2026, 11, 15, 6, 0), corpus=None, rewriter=None, whatsapp=None, **overrides):
     values = dict(env="test", database_url="sqlite://", fernet_key=Fernet.generate_key().decode(),
                   secret_key="test-secret", internal_secret="cron-secret", allow_test_2b=True)
     values.update(overrides)
     settings = Settings(**values)
     clock = FixedClock(now)
     email = ConsoleEmailBackend()
-    app = create_app(settings=settings, clock=clock, email_backend=email, create_schema=True, corpus=corpus, rewriter=rewriter)
+    app = create_app(settings=settings, clock=clock, email_backend=email, create_schema=True, corpus=corpus,
+                     rewriter=rewriter, whatsapp=whatsapp)
     client = TestClient(app)
     client.clock, client.email, client.app_ref = clock, email, app
     return client

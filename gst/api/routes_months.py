@@ -204,6 +204,8 @@ def run_check(period: str, request: Request, business: Business = Depends(get_bu
     run = run_month_checks(db, s.rules, s.cipher, business, month, s.clock.today_ist(), now,
                            explain_fn=explainer_for(request, business))
     track(db, "check_run", user.id, business.id, now, overall=run.overall, demo=business.is_demo)
+    if not business.is_demo:
+        notify_report_ready(request, db, business, user, run, p, now)
     audit(db, request, "check_run", user.id, business.id, str(p))
     db.commit()
     return report_view(run)
@@ -243,3 +245,18 @@ def remove_demo(request: Request, user: User = Depends(get_user), db=Depends(get
         audit(db, request, "demo_remove", user.id, None)
         db.commit()
     return {"removed": business is not None}
+
+
+def notify_report_ready(request: Request, db, business: Business, user: User, run, period: Period, now) -> None:
+    """WhatsApp 'report ready' with an Open-report button, at most once per month per day. No email fallback:
+    the owner is already looking at the report in the app (DECISIONS D54)."""
+    from gst.text.format import period_label
+
+    s = request.app.state
+    ref = f"report:{business.id}:{period}:{s.clock.today_ist().isoformat()}"
+    if s.whatsapp.already_sent(db, ref):
+        return
+    summary = build_view(run)["summary"]
+    s.whatsapp.send_template(db, user, business.id, "report_ready",
+                             [business.name, period_label(period), str(summary["red"]), str(summary["yellow"])],
+                             now, button_suffix=str(period), ref=ref)

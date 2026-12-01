@@ -34,6 +34,11 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(254), unique=True, index=True)
     role: Mapped[str] = mapped_column(String(16), default="owner")  # owner | ca | admin
     locale: Mapped[str] = mapped_column(String(8), default="en")
+    # WhatsApp: number with country code (digits only), explicit opt-in with timestamp + consent text version
+    wa_phone: Mapped[str] = mapped_column(String(16), default="", index=True)
+    wa_opt_in_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    wa_opt_out_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    wa_consent_version: Mapped[str] = mapped_column(String(16), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime)
 
 
@@ -243,3 +248,35 @@ class ShareLink(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime)
     revoked_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     views: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class WhatsAppMessage(Base):
+    """Every WhatsApp send attempt (dry-run included), updated by delivery-status webhooks."""
+
+    __tablename__ = "whatsapp_messages"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, index=True)
+    business_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, index=True)
+    to_phone: Mapped[str] = mapped_column(String(16))
+    kind: Mapped[str] = mapped_column(String(12))          # template | text
+    template: Mapped[str] = mapped_column(String(48))       # template key or session-reply key
+    language: Mapped[str] = mapped_column(String(8))
+    params: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    ref: Mapped[str] = mapped_column(String(80), default="", index=True)  # de-duplication key
+    status: Mapped[str] = mapped_column(String(12))         # dry_run | sent | delivered | read | failed
+    wa_message_id: Mapped[Optional[str]] = mapped_column(String(128), nullable=True, unique=True)
+    error: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+    updated_at: Mapped[datetime] = mapped_column(DateTime)
+
+
+class WhatsAppInbound(Base):
+    """Inbound message receipts. v1 keeps no message text, only what we did with it."""
+
+    __tablename__ = "whatsapp_inbound"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    wa_message_id: Mapped[str] = mapped_column(String(128), unique=True)
+    from_phone: Mapped[str] = mapped_column(String(16), index=True)
+    type: Mapped[str] = mapped_column(String(16))
+    outcome: Mapped[str] = mapped_column(String(32))
+    received_at: Mapped[datetime] = mapped_column(DateTime)

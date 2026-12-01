@@ -33,9 +33,13 @@ class InAppNotifier(Notifier):
 
 
 class WhatsAppNotifier(Notifier):
-    """v2. Kept so the reminder runner already treats channels uniformly."""
+    """WhatsApp goes through gst.notify.whatsapp.WhatsAppService (templates, consent, dry-run, email fallback);
+    see gst.notify.runner for how channels are chosen."""
 
     channel = "whatsapp"
 
-    def send(self, db, business_id, message, now) -> None:
-        raise NotImplementedError("WhatsApp reminders are planned for v2")
+    def __init__(self, service) -> None:
+        self.service = service
+
+    def send(self, db, business_id, message, now) -> None:  # pragma: no cover - runner calls the service directly
+        raise NotImplementedError("Use WhatsAppService.send_template with a template key")

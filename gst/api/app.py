@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from gst.api import routes_auth, routes_business, routes_ca, routes_months, routes_share
+from gst.api import routes_auth, routes_business, routes_ca, routes_months, routes_share, routes_whatsapp
 from gst.api.deps import get_db
 from gst.branding import PRODUCT_NAME
 from gst.clock import Clock
@@ -19,7 +19,7 @@ from gst.explain.corpus import Corpus
 from gst.explain.llm import make_rewriter
 from gst.db.session import make_engine, make_session_factory
 from gst.notify.email import EmailBackend, make_email_backend
-from gst.notify.notifier import EmailNotifier, InAppNotifier
+from gst.notify.whatsapp import WhatsAppClient, WhatsAppService
 from gst.notify.runner import run_reminders
 from gst.rules import RuleNotAvailable, default_rules
 from gst.security.crypto import FileCipher, constant_time_equal
@@ -43,7 +43,7 @@ def migrate(url: str) -> None:
 
 def create_app(settings: Optional[Settings] = None, clock: Optional[Clock] = None,
                email_backend: Optional[EmailBackend] = None, create_schema: bool = False,
-               corpus: Optional[Corpus] = None, rewriter=None) -> FastAPI:
+               corpus: Optional[Corpus] = None, rewriter=None, whatsapp: Optional[WhatsAppService] = None) -> FastAPI:
     settings = settings or load_settings()
     app = FastAPI(title=f"{PRODUCT_NAME} API", version="0.1.0", docs_url="/api/docs", openapi_url="/api/openapi.json")
     engine = make_engine(settings.database_url)
@@ -59,6 +59,8 @@ def create_app(settings: Optional[Settings] = None, clock: Optional[Clock] = Non
     app.state.cipher = FileCipher(settings.fernet_key)
     app.state.rules = default_rules()
     app.state.corpus = corpus or Corpus.load()
+    app.state.whatsapp = whatsapp or WhatsAppService(WhatsAppClient(
+        settings.wa_mode, settings.wa_token, settings.wa_phone_number_id, settings.wa_api_version))
     app.state.rewriter = rewriter if rewriter is not None else make_rewriter(settings.llm_provider, settings.llm_api_key, settings.llm_model)
 
     @app.middleware("http")
@@ -89,6 +91,7 @@ def create_app(settings: Optional[Settings] = None, clock: Optional[Clock] = Non
     api.include_router(routes_months.router)
     api.include_router(routes_share.router)
     api.include_router(routes_ca.router)
+    api.include_router(routes_whatsapp.router)
 
     @api.get("/health")
     def health():
@@ -102,10 +105,10 @@ def create_app(settings: Optional[Settings] = None, clock: Optional[Clock] = Non
         if not constant_time_equal(x_internal_secret, secret):
             raise HTTPException(403, detail="forbidden")
         s = request.app.state
-        notifiers = [EmailNotifier(s.email_backend), InAppNotifier()]
-        return run_reminders(db, s.rules, notifiers, s.clock.today_ist(), s.clock.now_utc())
+        return run_reminders(db, s.rules, s.email_backend, s.whatsapp, s.clock.today_ist(), s.clock.now_utc())
 
     app.include_router(api)
+    app.include_router(routes_whatsapp.deeplink_router)
 
     if (WEB_DIST / "index.html").exists():
         app.mount("/assets", StaticFiles(directory=WEB_DIST / "assets"), name="assets")

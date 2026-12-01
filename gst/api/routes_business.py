@@ -30,6 +30,8 @@ class BusinessIn(BaseModel):
     ca_name: str = Field(default="", max_length=120)
     ca_email: str = ""
     ca_phone: str = Field(default="", max_length=20)
+    wa_phone: str = Field(default="", max_length=20)   # owner's WhatsApp number
+    wa_opt_in: bool = False                           # the explicit consent checkbox
 
 
 class BusinessPatch(BaseModel):
@@ -96,9 +98,21 @@ def create_business(body: BusinessIn, request: Request, user: User = Depends(get
         ca_name=body.ca_name.strip(), ca_email=_ca_email(body.ca_email), ca_phone=body.ca_phone.strip(),
         first_period=str(current_due_period(s.clock.today_ist())), created_at=now,
     )
+    if body.wa_opt_in or body.wa_phone:
+        from gst.api.routes_whatsapp import apply_whatsapp
+        from gst.notify.whatsapp import PhoneError, normalize_phone
+
+        if body.wa_opt_in:
+            apply_whatsapp(request, db, user, body.wa_phone, True, True)
+        else:  # number given without consent: keep it, send nothing
+            try:
+                user.wa_phone = normalize_phone(body.wa_phone)
+            except PhoneError:
+                raise HTTPException(422, detail="invalid_phone")
     db.add(b)
     db.flush()
-    track(db, "onboarded", user.id, b.id, now, business_type=b.business_type, has_ca=bool(b.ca_email or b.ca_phone))
+    track(db, "onboarded", user.id, b.id, now, business_type=b.business_type, has_ca=bool(b.ca_email or b.ca_phone),
+          whatsapp=bool(body.wa_opt_in))
     audit(db, request, "business_create", user.id, b.id)
     db.commit()
     return business_view(b)

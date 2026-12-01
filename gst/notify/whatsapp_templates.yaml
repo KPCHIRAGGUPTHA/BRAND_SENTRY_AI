@@ -1,0 +1,92 @@
+# Notice Shield — WhatsApp message templates (submit these to Meta for approval; see docs/WHATSAPP_SETUP.md)
+#
+# Every outbound message we start is one of these UTILITY templates. Code fills {{n}} in order from `params`.
+# Rules followed (Meta template guidelines): body does not start or end with a variable, no two variables are
+# adjacent, every variable has a sample, and the footer explains how to stop.
+#
+# Languages: `en` is complete. `kn` and `hi` are placeholders (null) until translated and approved; until then
+# those users receive the English template. `meta_code` is the language code chosen when creating the template.
+
+version: "2026-12-01"
+
+languages:
+  en: {meta_code: "en"}
+  kn: {meta_code: "kn"}
+  hi: {meta_code: "hi"}
+
+templates:
+  due_reminder:
+    meta_name: notice_shield_due_reminder
+    category: UTILITY
+    params: [business_name, return_name, period, due_date]
+    footer:
+      en: "Reply STOP to stop WhatsApp reminders"
+      kn: null
+      hi: null
+    body:
+      en: "Hello {{1}}, this is a reminder from Notice Shield. Your {{2}} for {{3}} is due on {{4}}. Please check with your CA that it is ready to file."
+      kn: null
+      hi: null
+    samples: ["Sri Ganesh Stores", "GSTR-3B", "October 2026", "20-11-2026"]
+
+  overdue_reminder:
+    meta_name: notice_shield_overdue_reminder
+    category: UTILITY
+    params: [business_name, return_name, period, due_date, late_fee]
+    footer:
+      en: "Reply STOP to stop WhatsApp reminders"
+      kn: null
+      hi: null
+    body:
+      en: "Hello {{1}}, your {{2}} for {{3}} was due on {{4}} and is not yet marked as filed in Notice Shield. Estimated late fee so far: {{5}}. Please ask your CA to file it soon, or mark it as filed if it is already done."
+      kn: null
+      hi: null
+    samples: ["Sri Ganesh Stores", "GSTR-3B", "October 2026", "20-11-2026", "₹400"]
+
+  report_ready:
+    meta_name: notice_shield_report_ready
+    category: UTILITY
+    params: [business_name, period, red_count, yellow_count]
+    footer:
+      en: "Reply STOP to stop WhatsApp messages"
+      kn: null
+      hi: null
+    body:
+      en: "Hello {{1}}, your Notice Shield GST check for {{2}} is ready: {{3}} item(s) to fix and {{4}} to check with your CA. Tap the button below to open it."
+      kn: null
+      hi: null
+    samples: ["Sri Ganesh Stores", "October 2026", "5", "4"]
+    # URL button with a dynamic suffix. In Meta: button type "Visit website", URL "https://<your-domain>/r/{{1}}".
+    # /r/<period> redirects to the month screen (sign-in required), so the link itself reveals nothing.
+    button:
+      text: {en: "Open report", kn: null, hi: null}
+      url_suffix_param: period_code
+      sample: "2026-10"
+
+  ca_overdue_copy:
+    meta_name: notice_shield_ca_overdue_copy
+    category: UTILITY
+    params: [business_name, return_name, period, days_late, late_fee]
+    footer:
+      en: "Reply STOP to stop WhatsApp messages"
+      kn: null
+      hi: null
+    body:
+      en: "Hello, this is Notice Shield writing on behalf of your client {{1}}. Their {{2}} for {{3}} is {{4}} day(s) late and not yet marked as filed. Estimated late fee so far: {{5}}. You can see the details in your Notice Shield client list."
+      kn: null
+      hi: null
+    samples: ["Sri Ganesh Stores", "GSTR-3B", "October 2026", "8", "₹400"]
+
+# Free-form replies, sent only inside the 24-hour window after the person messages us (no template needed).
+session_replies:
+  stopped:
+    en: "Done. You won't get WhatsApp messages from Notice Shield any more. Reply START if you want them back."
+  started:
+    en: "Done. You'll get GST reminders from Notice Shield on WhatsApp again. Reply STOP any time to stop."
+  help:
+    en: "This WhatsApp number only sends GST reminders, so we can't read messages here yet. Open Notice Shield to see your months. Reply STOP to stop reminders."
+
+# Shown next to the opt-in checkbox; the version is stored with each consent.
+consent:
+  version: "2026-12-01"
+  en: "Send me GST reminders and report alerts from Notice Shield on WhatsApp at this number. I can reply STOP any time to stop."
