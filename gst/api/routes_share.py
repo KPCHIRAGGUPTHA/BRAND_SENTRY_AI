@@ -14,6 +14,7 @@ from gst.bundle.excel import render_xlsx
 from gst.bundle.pdf import render_pdf
 from gst.bundle.zipper import render_zip
 from gst.db.models import Business, CheckRun, ShareLink, User
+from gst.model.gstin import mask_gstin
 from gst.rules import Period
 from gst.security.crypto import keyed_hash, new_token
 from gst.services.months import get_month, latest_run
@@ -35,13 +36,16 @@ def _latest(db, business: Business, period: str) -> CheckRun:
     return run
 
 
-def _files(request: Request, business: Business, run: CheckRun):
+def _files(request: Request, business: Business, run: CheckRun, shared: bool = False):
+    """shared=True (reached through a share link): the business GSTIN is masked and kept out of file names."""
     view = build_view(run)
     label = period_label(Period.parse(view["period"]))
     stamp = request.app.state.clock.now_utc().strftime("%d-%m-%Y %H:%M UTC")
-    pdf = render_pdf(view, business_name=business.name, gstin=business.gstin, period_label=label, generated_at=stamp)
-    xlsx = render_xlsx(view, business_name=business.name, gstin=business.gstin, period_label=label)
-    return view, pdf, xlsx, f"{business.gstin}-{view['period']}"
+    gstin = mask_gstin(business.gstin) if shared else business.gstin
+    pdf = render_pdf(view, business_name=business.name, gstin=gstin, period_label=label, generated_at=stamp)
+    xlsx = render_xlsx(view, business_name=business.name, gstin=gstin, period_label=label)
+    stem = f"gst-check-{view['period']}" if shared else f"{business.gstin}-{view['period']}"
+    return view, pdf, xlsx, stem
 
 
 def _download(content: bytes, media: str, filename: str) -> Response:
@@ -163,19 +167,19 @@ def _shared(request: Request, db, token: str):
 @router.get("/share/{token}")
 def shared_report(token: str, request: Request, db=Depends(get_db)):
     link, business, run = _shared(request, db, token)
-    return {"business_name": business.name, "gstin": business.gstin, "expires_at": link.expires_at.isoformat() + "Z",
+    return {"business_name": business.name, "gstin": mask_gstin(business.gstin), "expires_at": link.expires_at.isoformat() + "Z",
             "report": build_view(run)}
 
 
 @router.get("/share/{token}/report.pdf")
 def shared_pdf(token: str, request: Request, db=Depends(get_db)):
     _, business, run = _shared(request, db, token)
-    _, pdf, _, stem = _files(request, business, run)
+    _, pdf, _, stem = _files(request, business, run, shared=True)
     return _download(pdf, PDF, f"{stem}-summary.pdf")
 
 
 @router.get("/share/{token}/report.xlsx")
 def shared_xlsx(token: str, request: Request, db=Depends(get_db)):
     _, business, run = _shared(request, db, token)
-    _, _, xlsx, stem = _files(request, business, run)
+    _, _, xlsx, stem = _files(request, business, run, shared=True)
     return _download(xlsx, XLSX, f"{stem}-findings.xlsx")

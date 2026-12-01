@@ -31,3 +31,9 @@ def is_valid_gstin(value: object) -> bool:
 
 def state_code(gstin: str) -> str:
     return normalize_gstin(gstin)[:2]
+
+
+def mask_gstin(gstin: str, visible: int = 4) -> str:
+    """'29AAAAA0001A1ZX' -> '•••••••••••A1ZX' (used wherever a share link can reach)."""
+    g = normalize_gstin(gstin)
+    return "•" * max(len(g) - visible, 0) + g[-visible:] if g else ""

@@ -100,10 +100,17 @@ def test_share_link_is_read_only_expiring_and_revocable(owner):
     anon.app_ref.state.session_factory = owner.app_ref.state.session_factory  # same DB, no cookie
     anon.app_ref.state.settings = owner.app_ref.state.settings
     anon.app_ref.state.clock = owner.app_ref.state.clock
-    shared = anon.get(f"/api/v1/share/{link['token']}").json()
+    resp = anon.get(f"/api/v1/share/{link['token']}")
+    shared = resp.json()
     assert shared["business_name"] == "Sri Ganesh Stores" and shared["report"]["overall"] == "red"
-    assert anon.get(f"/api/v1/share/{link['token']}/report.pdf").content.startswith(b"%PDF")
-    assert anon.get(f"/api/v1/share/{link['token']}/report.xlsx").status_code == 200
+    assert shared["gstin"] == "•••••••••••A1ZX"                                   # masked except last 4
+    assert resp.headers["x-robots-tag"] == "noindex, nofollow, noarchive"
+    assert resp.headers["referrer-policy"] == "no-referrer"
+    pdf = anon.get(f"/api/v1/share/{link['token']}/report.pdf")
+    assert pdf.content.startswith(b"%PDF") and 'filename="gst-check-2026-10-summary.pdf"' in pdf.headers["content-disposition"]
+    xlsx = anon.get(f"/api/v1/share/{link['token']}/report.xlsx")
+    wb = load_workbook(io.BytesIO(xlsx.content))
+    assert wb["Summary"]["B2"].value == "•••••••••••A1ZX" and "29AAAAA0001A1ZX" not in xlsx.headers["content-disposition"]
     # Raw registers are never reachable with only a share link.
     assert anon.get("/api/v1/months/2026-10/bundle.zip").status_code == 401
     assert owner.get("/api/v1/months/2026-10/share-links").json()["links"][0]["views"] == 3

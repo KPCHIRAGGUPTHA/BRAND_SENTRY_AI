@@ -61,6 +61,15 @@ def create_app(settings: Optional[Settings] = None, clock: Optional[Clock] = Non
     app.state.corpus = corpus or Corpus.load()
     app.state.rewriter = rewriter if rewriter is not None else make_rewriter(settings.llm_provider, settings.llm_api_key, settings.llm_model)
 
+    @app.middleware("http")
+    async def _privacy_headers(request, call_next):
+        """Nothing in this app should be indexed (share links especially), and URLs never leak via Referer."""
+        response = await call_next(request)
+        response.headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
+
     @app.exception_handler(AuthError)
     def _auth_error(_request, exc: AuthError):
         return JSONResponse({"detail": exc.code, **exc.extra}, status_code=exc.status)
