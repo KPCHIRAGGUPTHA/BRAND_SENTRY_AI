@@ -21,18 +21,59 @@ def test_alembic_migrations_produce_exactly_the_model_schema(tmp_path):
     assert diff == [], f"Models changed without a migration: {diff}"
 
 
-def test_production_requires_secrets(monkeypatch):
+PROD_VARS = ("GST_DATABASE_URL", "GST_FERNET_KEY", "GST_SECRET_KEY", "GST_INTERNAL_SECRET", "GST_PUBLIC_BASE_URL",
+             "GST_WA_MODE", "GST_WA_TOKEN", "GST_WA_PHONE_NUMBER_ID", "GST_WA_APP_SECRET", "GST_WA_VERIFY_TOKEN")
+
+
+def _clean_env(monkeypatch):
+    for v in PROD_VARS:
+        monkeypatch.delenv(v, raising=False)
+    monkeypatch.setenv("GST_ENV", "production")
+
+
+def test_production_lists_every_missing_setting_at_once(monkeypatch):
+    from gst.settings import ConfigError, load_settings
+
+    _clean_env(monkeypatch)
+    with pytest.raises(ConfigError) as err:
+        load_settings()
+    text = str(err.value)
+    for var in ("GST_DATABASE_URL", "GST_FERNET_KEY", "GST_SECRET_KEY", "GST_INTERNAL_SECRET", "GST_PUBLIC_BASE_URL"):
+        assert var in text
+    assert len(err.value.problems) == 5 and "docs/DEPLOY.md" in text
+
+
+def test_production_rejects_bad_values_and_live_whatsapp_without_meta_secrets(monkeypatch):
+    from gst.settings import ConfigError, load_settings
+
+    _clean_env(monkeypatch)
+    monkeypatch.setenv("GST_DATABASE_URL", "sqlite:///x.db")
+    monkeypatch.setenv("GST_FERNET_KEY", "not-a-key")
+    monkeypatch.setenv("GST_SECRET_KEY", "short")
+    monkeypatch.setenv("GST_INTERNAL_SECRET", "x" * 32)
+    monkeypatch.setenv("GST_PUBLIC_BASE_URL", "http://insecure.example")
+    monkeypatch.setenv("GST_WA_MODE", "live")
+    with pytest.raises(ConfigError) as err:
+        load_settings()
+    problems = " | ".join(err.value.problems)
+    for expected in ("must be a Postgres URL", "not a valid Fernet key", "too short", "https://",
+                     "GST_WA_TOKEN", "GST_WA_PHONE_NUMBER_ID", "GST_WA_APP_SECRET", "GST_WA_VERIFY_TOKEN"):
+        assert expected in problems
+
+
+def test_production_settings_ok(monkeypatch):
     from gst.settings import load_settings
 
-    monkeypatch.setenv("GST_ENV", "production")
-    monkeypatch.delenv("GST_FERNET_KEY", raising=False)
-    monkeypatch.delenv("GST_SECRET_KEY", raising=False)
-    with pytest.raises(RuntimeError, match="GST_FERNET_KEY"):
-        load_settings()
+    _clean_env(monkeypatch)
+    monkeypatch.setenv("GST_DATABASE_URL", "postgresql://u:p@ep-x.neon.tech/db?sslmode=require")
     monkeypatch.setenv("GST_FERNET_KEY", Fernet.generate_key().decode())
     monkeypatch.setenv("GST_SECRET_KEY", "x" * 40)
+    monkeypatch.setenv("GST_INTERNAL_SECRET", "y" * 32)
+    monkeypatch.setenv("GST_PUBLIC_BASE_URL", "https://noticeshield.example/")
     s = load_settings()
-    assert s.is_production and s.cookie_secure and not s.allow_test_2b
+    assert s.is_production and s.cookie_secure and not s.allow_test_2b and s.wa_mode == "dry_run"
+    assert s.database_url == "postgresql+psycopg://u:p@ep-x.neon.tech/db?sslmode=require"
+    assert s.public_base_url == "https://noticeshield.example"
 
 
 def test_cipher_round_trip_and_wrong_key():
