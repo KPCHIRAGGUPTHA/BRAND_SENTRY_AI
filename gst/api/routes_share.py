@@ -17,10 +17,12 @@ from gst.db.models import Business, CheckRun, ShareLink, User
 from gst.model.gstin import mask_gstin
 from gst.rules import Period
 from gst.security.crypto import keyed_hash, new_token
-from gst.services.months import get_month, latest_run
+from gst.services.months import get_month, latest_run, read_figures
 from gst.services.report_view import build_view
 from gst.services.uploads import uploads_for_month
 from gst.text.format import period_label
+
+from gst.api.security import rate_limit  # noqa: E402
 
 router = APIRouter(tags=["share"])
 
@@ -74,7 +76,7 @@ def report_xlsx(period: str, request: Request, business: Business = Depends(get_
     return _download(xlsx, XLSX, f"{stem}-findings.xlsx")
 
 
-@router.get("/months/{period}/bundle.zip")
+@router.get("/months/{period}/bundle.zip", dependencies=[rate_limit("zip", 30, "session")])
 def bundle_zip(period: str, request: Request, business: Business = Depends(get_business), user: User = Depends(get_user), db=Depends(get_db)):
     """Full bundle including the original uploads. Owner or linked CA only (never via a share link)."""
     s = request.app.state
@@ -86,7 +88,7 @@ def bundle_zip(period: str, request: Request, business: Business = Depends(get_b
               f"summary.pdf: what we found. findings.xlsx: every invoice, one sheet per check. uploads/: the files the owner gave us.\n"
               f"{DISCLAIMER}\n")
     content = render_zip(pdf=pdf, xlsx=xlsx, view=view, uploads=uploads,
-                         figures={"gstr3b": month.gstr3b_figures, "gstr1": month.gstr1_figures}, readme=readme, stem=stem)
+                         figures=dict(zip(("gstr3b", "gstr1"), read_figures(month, s.cipher))), readme=readme, stem=stem)
     track(db, "bundle_sent", user.id, business.id, s.clock.now_utc(), channel="zip", role=request.state.role)
     audit(db, request, "download_zip", user.id, business.id, period)
     db.commit()
@@ -105,7 +107,7 @@ def _link_view(link: ShareLink, token: Optional[str] = None) -> dict:
     return out
 
 
-@router.post("/months/{period}/share")
+@router.post("/months/{period}/share", dependencies=[rate_limit("share_create", 20, "session")])
 def create_share(period: str, body: ShareIn, request: Request, business: Business = Depends(get_business),
                  user: User = Depends(get_user), db=Depends(get_db)):
     require_owner(request)
@@ -164,21 +166,21 @@ def _shared(request: Request, db, token: str):
     return link, business, run
 
 
-@router.get("/share/{token}")
+@router.get("/share/{token}", dependencies=[rate_limit("share_view", 120, "ip")])
 def shared_report(token: str, request: Request, db=Depends(get_db)):
     link, business, run = _shared(request, db, token)
     return {"business_name": business.name, "gstin": mask_gstin(business.gstin), "expires_at": link.expires_at.isoformat() + "Z",
             "report": build_view(run)}
 
 
-@router.get("/share/{token}/report.pdf")
+@router.get("/share/{token}/report.pdf", dependencies=[rate_limit("share_view", 120, "ip")])
 def shared_pdf(token: str, request: Request, db=Depends(get_db)):
     _, business, run = _shared(request, db, token)
     _, pdf, _, stem = _files(request, business, run, shared=True)
     return _download(pdf, PDF, f"{stem}-summary.pdf")
 
 
-@router.get("/share/{token}/report.xlsx")
+@router.get("/share/{token}/report.xlsx", dependencies=[rate_limit("share_view", 120, "ip")])
 def shared_xlsx(token: str, request: Request, db=Depends(get_db)):
     _, business, run = _shared(request, db, token)
     _, _, xlsx, stem = _files(request, business, run, shared=True)

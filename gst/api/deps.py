@@ -65,12 +65,17 @@ def get_business(request: Request, user: User = Depends(get_user), db=Depends(ge
     if business is None:
         raise HTTPException(404 if demo else 409, detail="demo_not_loaded" if demo else "onboarding_required")
     request.state.role = "owner"
+    request.state.demo_account = user.role == "demo"
     return business
 
 
-def require_owner(request: Request) -> None:
+def require_owner(request: Request, allow_demo_account: bool = True) -> None:
+    """Owner-only route. The shared demo account (role 'demo') may run checks and share links on its demo data,
+    but not upload, edit figures, invite a CA or change settings (allow_demo_account=False)."""
     if getattr(request.state, "role", None) != "owner":
         raise HTTPException(403, detail="read_only")
+    if not allow_demo_account and getattr(request.state, "demo_account", False):
+        raise HTTPException(403, detail="demo_read_only")
 
 
 def track(db, name: str, user_id: Optional[int], business_id: Optional[int], now: datetime, **props) -> None:

@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 
 from gst.api import routes_auth, routes_business, routes_ca, routes_months, routes_share, routes_whatsapp
 from gst.api.deps import get_db
+from gst.api.security import BodySizeLimit, RateLimiter, csrf_problem, security_headers
 from gst.branding import PRODUCT_NAME
 from gst.clock import Clock
 from gst.db.models import Base
@@ -24,6 +25,7 @@ from gst.notify.runner import run_reminders
 from gst.rules import RuleNotAvailable, default_rules
 from gst.security.crypto import FileCipher, constant_time_equal
 from gst.services.auth import AuthError
+from gst.services.months import encrypt_legacy_figures
 from gst.services.uploads import UploadError
 from gst.settings import GST_DIR, Settings, load_settings
 
@@ -55,22 +57,43 @@ def create_app(settings: Optional[Settings] = None, clock: Optional[Clock] = Non
     app.state.engine = engine
     app.state.session_factory = make_session_factory(engine)
     app.state.clock = clock or Clock()
-    app.state.email_backend = email_backend or make_email_backend(settings.email_backend)
+    app.state.email_backend = email_backend or make_email_backend(settings.email_backend, settings.resend_api_key,
+                                                                  settings.email_from)
+    if settings.is_production and settings.email_backend == "console":
+        logging.getLogger("gst").warning(
+            "GST_EMAIL_BACKEND=console in production: sign-in codes and reminders only appear in these logs. "
+            "Set up Resend before inviting real users (docs/DEPLOY.md).")
     app.state.cipher = FileCipher(settings.fernet_key)
     app.state.rules = default_rules()
     app.state.corpus = corpus or Corpus.load()
     app.state.whatsapp = whatsapp or WhatsAppService(WhatsAppClient(
         settings.wa_mode, settings.wa_token, settings.wa_phone_number_id, settings.wa_api_version))
     app.state.rewriter = rewriter if rewriter is not None else make_rewriter(settings.llm_provider, settings.llm_api_key, settings.llm_model)
+    if settings.sentry_dsn:
+        from gst.monitoring import init_sentry
+
+        init_sentry(settings.sentry_dsn, settings.env)
+
+    # Startup tasks (idempotent): encrypt any figures saved before encryption; refresh the shared demo account.
+    with app.state.session_factory() as db:
+        encrypt_legacy_figures(db, app.state.cipher)
+        if settings.seed_demo:
+            from gst.explain.explainer import explain_report
+            from gst.services.seed_demo import seed_demo_account
+
+            seed_demo_account(db, app.state.rules, app.state.cipher, app.state.clock.today_ist(), app.state.clock.now_utc(),
+                              explain_fn=lambda report: explain_report(report, app.state.corpus, None))
 
     @app.middleware("http")
-    async def _privacy_headers(request, call_next):
-        """Nothing in this app should be indexed (share links especially), and URLs never leak via Referer."""
-        response = await call_next(request)
-        response.headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"
-        response.headers["Referrer-Policy"] = "no-referrer"
-        response.headers["X-Content-Type-Options"] = "nosniff"
+    async def _hardening(request, call_next):
+        """CSRF check for state-changing API calls, then security headers on every response."""
+        problem = csrf_problem(request, settings.public_base_url)
+        response = JSONResponse({"detail": problem}, status_code=403) if problem else await call_next(request)
+        security_headers(response, settings.is_production)
         return response
+
+    app.add_middleware(BodySizeLimit)
+    app.state.rate_limiter = RateLimiter()
 
     @app.exception_handler(AuthError)
     def _auth_error(_request, exc: AuthError):
@@ -109,6 +132,7 @@ def create_app(settings: Optional[Settings] = None, clock: Optional[Clock] = Non
 
     app.include_router(api)
     app.include_router(routes_whatsapp.deeplink_router)
+    app.include_router(routes_auth.demo_login_router)
 
     if (WEB_DIST / "index.html").exists():
         app.mount("/assets", StaticFiles(directory=WEB_DIST / "assets"), name="assets")

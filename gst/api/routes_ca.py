@@ -18,6 +18,8 @@ from gst.security.crypto import keyed_hash, new_token
 from gst.services.auth import AuthError, normalize_email
 from gst.services.months import board
 
+from gst.api.security import rate_limit  # noqa: E402
+
 router = APIRouter(prefix="/ca", tags=["ca"])
 
 
@@ -35,9 +37,9 @@ def _link_state(db, business: Business) -> dict:
             "pending": {"email": pending.invite_email, "expires_at": pending.expires_at.isoformat() + "Z"} if pending else None}
 
 
-@router.post("/invite")
+@router.post("/invite", dependencies=[rate_limit("ca_invite", 10, "session")])
 def invite(body: InviteIn, request: Request, business: Business = Depends(get_business), user: User = Depends(get_user), db=Depends(get_db)):
-    require_owner(request)
+    require_owner(request, allow_demo_account=False)
     if business.is_demo:
         raise HTTPException(422, detail="not_for_demo")
     s = request.app.state
@@ -73,14 +75,14 @@ def link_state(request: Request, business: Business = Depends(get_business), db=
 
 @router.delete("/link")
 def revoke(request: Request, business: Business = Depends(get_business), user: User = Depends(get_user), db=Depends(get_db)):
-    require_owner(request)
+    require_owner(request, allow_demo_account=False)
     db.execute(update(CALink).where(CALink.business_id == business.id, CALink.status != "revoked").values(status="revoked"))
     audit(db, request, "ca_revoke", user.id, business.id)
     db.commit()
     return _link_state(db, business)
 
 
-@router.post("/accept/{token}")
+@router.post("/accept/{token}", dependencies=[rate_limit("ca_accept", 20, "ip")])
 def accept(token: str, request: Request, user: User = Depends(get_user), db=Depends(get_db)):
     s = request.app.state
     link = db.execute(select(CALink).where(CALink.token_hash == keyed_hash(s.settings.secret_key, "ca", token))).scalars().first()

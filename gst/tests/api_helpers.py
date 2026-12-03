@@ -31,6 +31,7 @@ def make_client(now=datetime(2026, 11, 15, 6, 0), corpus=None, rewriter=None, wh
     app = create_app(settings=settings, clock=clock, email_backend=email, create_schema=True, corpus=corpus,
                      rewriter=rewriter, whatsapp=whatsapp)
     client = TestClient(app)
+    client.headers.update({"X-Requested-With": "notice-shield"})  # what the web app sends (CSRF check)
     client.clock, client.email, client.app_ref = clock, email, app
     return client
 

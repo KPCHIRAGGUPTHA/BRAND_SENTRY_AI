@@ -15,6 +15,8 @@ from gst.rules import TurnoverBand
 from gst.services.auth import AuthError, normalize_email
 from gst.services.months import current_due_period
 
+from gst.api.security import rate_limit  # noqa: E402
+
 router = APIRouter(tags=["business"])
 
 BUSINESS_TYPES = ("retail", "manufacturer", "services", "restaurant", "other")
@@ -68,7 +70,7 @@ def _band(value: str) -> str:
         raise HTTPException(422, detail="invalid_turnover_band")
 
 
-@router.get("/gstin/check")
+@router.get("/gstin/check", dependencies=[rate_limit("gstin_check", 240, "ip")])
 def gstin_check(gstin: str):
     """Live validation for the onboarding form (format + checksum; no external call)."""
     g = normalize_gstin(gstin)
@@ -76,7 +78,7 @@ def gstin_check(gstin: str):
     return {"gstin": g, "valid": valid, "state_code": g[:2] if valid else None, "state": state_name(g[:2]) if valid else None}
 
 
-@router.post("/business")
+@router.post("/business", dependencies=[rate_limit("business_create", 10, "session")])
 def create_business(body: BusinessIn, request: Request, user: User = Depends(get_user), db=Depends(get_db)):
     s = request.app.state
     if body.filing_frequency not in FREQUENCIES:
@@ -124,10 +126,10 @@ def get_business_profile(request: Request, business: Business = Depends(get_busi
             "llm_available": request.app.state.rewriter is not None}
 
 
-@router.patch("/business")
+@router.patch("/business", dependencies=[rate_limit("business_update", 30, "session")])
 def patch_business(body: BusinessPatch, request: Request, business: Business = Depends(get_business),
                    user: User = Depends(get_user), db=Depends(get_db)):
-    require_owner(request)
+    require_owner(request, allow_demo_account=False)
     if body.name is not None:
         business.name = body.name.strip()
     if body.turnover_band is not None:
@@ -150,7 +152,7 @@ class WaitlistIn(BaseModel):
     reason: str
 
 
-@router.post("/waitlist")
+@router.post("/waitlist", dependencies=[rate_limit("waitlist", 10, "ip")])
 def join_waitlist(body: WaitlistIn, request: Request, db=Depends(get_db)):
     if body.reason not in ("quarterly", "composition"):
         raise HTTPException(422, detail="invalid_reason")

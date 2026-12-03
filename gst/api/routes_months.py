@@ -22,10 +22,14 @@ from gst.services.months import (
     latest_run,
     overrides,
     parse_figures,
+    read_figures,
+    write_figures,
     return_statuses,
     run_month_checks,
 )
 from gst.services.uploads import confirm_mapping, store_upload, upload_view, uploads_for_month
+
+from gst.api.security import rate_limit  # noqa: E402
 
 router = APIRouter(tags=["months"])
 
@@ -67,7 +71,7 @@ def month_detail(period: str, request: Request, business: Business = Depends(get
         "period": str(p),
         "is_demo": business.is_demo,
         "returns": return_statuses(s.rules, business, p, month, s.clock.today_ist(), overrides(db)),
-        "figures": {"gstr3b": month.gstr3b_figures if month else None, "gstr1": month.gstr1_figures if month else None},
+        "figures": dict(zip(("gstr3b", "gstr1"), read_figures(month, s.cipher))),
         "uploads": [upload_view(s.cipher, u, include_proposal=False) for u in (uploads_for_month(db, month.id) if month else [])],
         "report": report_view(latest_run(db, month)),
         "allow_test_2b": s.settings.allow_test_2b,
@@ -116,10 +120,10 @@ class FiguresIn(BaseModel):
     gstr1: Optional[Dict[str, object]] = None
 
 
-@router.put("/months/{period}/figures")
+@router.put("/months/{period}/figures", dependencies=[rate_limit("figures", 60, "session")])
 def put_figures(period: str, body: FiguresIn, request: Request, business: Business = Depends(get_business),
                 user: User = Depends(get_user), db=Depends(get_db)):
-    require_owner(request)
+    require_owner(request, allow_demo_account=False)
     s = request.app.state
     p = _period(request, period)
     try:
@@ -127,17 +131,17 @@ def put_figures(period: str, body: FiguresIn, request: Request, business: Busine
     except ValueError as exc:
         raise HTTPException(422, detail="invalid_figures", headers=None) from exc
     month = get_month(db, business, p, create=True, now=s.clock.now_utc())
-    month.gstr3b_figures, month.gstr1_figures = body.gstr3b, body.gstr1
+    write_figures(month, s.cipher, body.gstr3b, body.gstr1)
     month.updated_at = s.clock.now_utc()
     audit(db, request, "figures_update", user.id, business.id, str(p))
     db.commit()
-    return {"figures": {"gstr3b": month.gstr3b_figures, "gstr1": month.gstr1_figures}}
+    return {"figures": {"gstr3b": body.gstr3b, "gstr1": body.gstr1}}
 
 
-@router.post("/months/{period}/uploads")
+@router.post("/months/{period}/uploads", dependencies=[rate_limit("upload", 30, "session")])
 async def upload_file(period: str, request: Request, kind: str = Form(...), file: UploadFile = File(...),
                       business: Business = Depends(get_business), user: User = Depends(get_user), db=Depends(get_db)):
-    require_owner(request)
+    require_owner(request, allow_demo_account=False)
     s = request.app.state
     p = _period(request, period)
     content = await file.read(s.settings.max_upload_bytes + 1)
@@ -168,10 +172,10 @@ class MappingIn(BaseModel):
     mapping: Dict[str, Optional[int]]
 
 
-@router.post("/uploads/{upload_id}/mapping")
+@router.post("/uploads/{upload_id}/mapping", dependencies=[rate_limit("mapping", 60, "session")])
 def set_mapping(upload_id: int, body: MappingIn, request: Request, business: Business = Depends(get_business),
                 user: User = Depends(get_user), db=Depends(get_db)):
-    require_owner(request)
+    require_owner(request, allow_demo_account=False)
     s = request.app.state
     upload = confirm_mapping(db, s.cipher, _owned_upload(db, business, upload_id), body.mapping, s.clock.now_utc(),
                              remember=not business.is_demo)
@@ -180,17 +184,17 @@ def set_mapping(upload_id: int, body: MappingIn, request: Request, business: Bus
     return upload_view(s.cipher, upload)
 
 
-@router.delete("/uploads/{upload_id}")
+@router.delete("/uploads/{upload_id}", dependencies=[rate_limit("upload_delete", 60, "session")])
 def delete_upload(upload_id: int, request: Request, business: Business = Depends(get_business),
                   user: User = Depends(get_user), db=Depends(get_db)):
-    require_owner(request)
+    require_owner(request, allow_demo_account=False)
     db.delete(_owned_upload(db, business, upload_id))
     audit(db, request, "upload_delete", user.id, business.id, str(upload_id))
     db.commit()
     return {"deleted": True}
 
 
-@router.post("/months/{period}/check")
+@router.post("/months/{period}/check", dependencies=[rate_limit("check", 60, "session")])
 def run_check(period: str, request: Request, business: Business = Depends(get_business),
               user: User = Depends(get_user), db=Depends(get_db)):
     require_owner(request)
@@ -224,7 +228,7 @@ def get_report(period: str, request: Request, business: Business = Depends(get_b
     return report_view(run)
 
 
-@router.post("/demo")
+@router.post("/demo", dependencies=[rate_limit("demo", 20, "session")])
 def load_demo(request: Request, user: User = Depends(get_user), db=Depends(get_db)):
     s = request.app.state
     now = s.clock.now_utc()

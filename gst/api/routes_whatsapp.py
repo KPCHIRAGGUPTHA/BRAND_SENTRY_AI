@@ -15,6 +15,8 @@ from gst.notify.whatsapp import PhoneError, mask_phone, normalize_phone, opted_i
 from gst.notify.whatsapp_webhook import process_payload, verify_signature
 from gst.security.crypto import constant_time_equal
 
+from gst.api.security import rate_limit  # noqa: E402
+
 router = APIRouter(tags=["whatsapp"])
 
 
@@ -86,8 +88,10 @@ def get_whatsapp(request: Request, user: User = Depends(get_user)):
     return whatsapp_view(request, user)
 
 
-@router.put("/me/whatsapp")
+@router.put("/me/whatsapp", dependencies=[rate_limit("whatsapp_settings", 10, "session")])
 def put_whatsapp(body: WhatsAppIn, request: Request, user: User = Depends(get_user), db=Depends(get_db)):
+    if user.role == "demo":
+        raise HTTPException(403, detail="demo_read_only")
     apply_whatsapp(request, db, user, body.phone, body.opt_in, body.consent)
     db.commit()
     return whatsapp_view(request, user)
