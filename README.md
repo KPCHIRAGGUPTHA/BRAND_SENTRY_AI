@@ -19,9 +19,10 @@ This repo is evolving into **Notice Shield**, a pre-filing GST check for small I
 - App (M3): FastAPI in [`gst/api/`](gst/api/), phone-first web app in [`gst/web/`](gst/web/), screenshots in [`docs/screenshots/m3/`](docs/screenshots/m3/)
 - CA features (M4): cited explanations over [`rules_corpus/`](rules_corpus/) (paste official texts there; `python -m gst.explain.corpus` shows status), PDF/Excel/ZIP bundle, share links, CA view. Screenshots in [`docs/screenshots/m4/`](docs/screenshots/m4/)
 - WhatsApp (M4b): Cloud API in dry-run until credentials exist; setup steps and template texts in [`docs/WHATSAPP_SETUP.md`](docs/WHATSAPP_SETUP.md)
+- Deploy (M5): one Render service + Neon Postgres — every env var, first deploy, rollback, backups and the encryption-key procedure in [`docs/DEPLOY.md`](docs/DEPLOY.md)
 
 ```bash
-python -m venv gst/.venv && gst/.venv/Scripts/pip install -r gst/requirements.txt   # bin/ on macOS/Linux
+python -m venv gst/.venv && gst/.venv/Scripts/pip install -r gst/requirements-dev.txt   # bin/ on macOS/Linux
 gst/.venv/Scripts/python -m pytest gst/tests -q     # backend suite (CI runs it on Python 3.11)
 npm --prefix gst/web install && npm --prefix gst/web test   # web unit tests
 gst/.venv/Scripts/pip install -r gst/requirements-e2e.txt && gst/.venv/Scripts/python -m playwright install chromium

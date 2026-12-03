@@ -207,3 +207,55 @@ After an owner runs a check on their real business, opted-in owners get the `rep
 
 ## D57. The CA client card shows the month that sets its colour
 A CA's client card is coloured by the client's worst month, so it now lists that month's returns (worst first, then most recent) rather than always the newest month.
+
+## D58. Typed figures are encrypted at rest (M5)
+Typed GSTR-3B/GSTR-1 figures are stored as a Fernet token inside the existing JSON columns (`{"enc": …}`), with the same key as uploads, so no schema change was needed. An idempotent startup task encrypts any older plaintext rows. A test checks the raw database holds no figures in plain text.
+
+## D59. Production refuses to start with bad configuration and lists every problem
+In production the service checks every required setting before starting, then prints one list of everything that's wrong:
+- `GST_DATABASE_URL` must be Postgres (a SQLite file on Render's disk would vanish on restart).
+- `GST_FERNET_KEY` must be a valid Fernet key.
+- `GST_SECRET_KEY` must be at least 32 characters.
+- `GST_INTERNAL_SECRET` must be set (the reminder cron needs it).
+- `GST_PUBLIC_BASE_URL` must be HTTPS.
+- In live mode, the Meta credentials and the Resend key/sender must be present.
+
+Neon/Render `postgres://` URLs are rewritten to SQLAlchemy's `postgresql+psycopg://`. The connection pool checks connections before use and recycles them every 5 minutes, because Neon suspends idle compute.
+
+## D60. One Render service from a Docker image
+`gst/Dockerfile` builds the web app with Node 22, then runs Python 3.11-slim with DejaVu fonts (₹ in the PDF), as a non-root user. Alembic migrations run at startup: single instance, and Render's free tier has no pre-deploy hook. Region: Singapore, the closest to India. The image is built and booted against Postgres in CI on every push.
+
+## D61. CSRF: SameSite=Lax cookie + a required custom header + Origin check
+Every state-changing `/api` call must send `X-Requested-With: notice-shield` (the web app always does). Browsers can't add it to cross-site form posts, and we allow no cross-origin requests. A present `Origin` header must be our own. Exempt: the signed Meta webhook and the secret-protected cron endpoint. Downloads are GET links and need no token.
+
+## D62. Security headers, body limits and rate limits
+- **Headers on every response:** a strict CSP (`default-src 'self'`, `frame-ancestors 'none'`, `base-uri 'none'`, `object-src 'none'`), `X-Frame-Options: DENY`, `nosniff`, `no-referrer`, a Permissions-Policy, and HSTS (one year) in production.
+- **Body limits:** 6 MB on upload routes and 256 KB elsewhere, enforced even without Content-Length.
+- **Rate limits:** sign-in already had per-email/per-IP limits in the database. Uploads, mapping, checks, figures, share links, ZIPs, CA invites/accepts, WhatsApp settings, the demo, the waitlist, GSTIN checks and public share views now have per-session or per-IP hourly limits. These are kept in memory, which is fine for one instance; they'd move to the database if we ever run more.
+
+## D63. Delete-my-data and data persistence
+`DELETE /api/v1/me` (the UI asks the person to type DELETE) removes:
+- the person's businesses (real and demo), and through them months, figures, uploads, mappings, check runs, share links, CA links, reminders and notifications;
+- CA links where they are the CA;
+- WhatsApp message logs and inbound receipts for their number (if no one else uses it);
+- sign-in codes and attempts, sessions, waitlist entries, product events, and audit entries about them.
+
+It keeps one audit entry `account_deleted` with no user, business, IP or target. A test dumps every row of every table after deletion and checks that no email, GSTIN, phone, business or supplier name remains. Copies persist in Neon's history window and any `pg_dump` files (`docs/DEPLOY.md` §7). The shared demo account can't be deleted.
+
+## D64. Error monitoring without personal data
+Sentry runs only if `GST_SENTRY_DSN` is set. `send_default_pii` is off; local variables, request bodies, cookies, headers and query strings are never sent. Every event and breadcrumb is scrubbed of GSTINs, emails, Indian phone numbers and secret URL tokens (share, invite, demo, deep-link). The scrubber is unit-tested. The web app sends nothing to Sentry in v1.
+
+## D65. Shared demo account
+`GST_SEED_DEMO=1` (re)creates `demo@demo.noticeshield.invalid` (role `demo`) at every start with "Sri Ganesh Stores (Demo)": October 2026 from the purchase golden month (🔴) and September 2026 from the clean one (🟢, filed).
+- **Sign-in:** visitors use `/demo-login/<GST_DEMO_LOGIN_TOKEN>`, which is disabled without the token. Changing the token invalidates old links.
+- **Read-only:** the demo account can run checks and create share links, but not upload, edit figures, change its business, invite a CA, opt in to WhatsApp or delete itself.
+- **Refresh:** its data resets on every restart.
+
+## D66. Email: Resend backend, console until the domain exists
+The Resend HTTP API is implemented. With `GST_EMAIL_BACKEND=console` in production, the app logs a warning at startup: sign-in codes appear only in Render's logs, so real users need Resend first. If the provider fails, sign-in returns "We couldn't send the email just now" (503) instead of an error page, and the email body (which may hold a code) is never logged.
+
+## D67. Privacy Policy and Terms are DRAFTS
+Plain-English pages at `#/privacy` and `#/terms`, linked from every page's footer next to the "Estimates to help you and your CA. Not tax advice." disclaimer (which is also in the PDF). They're marked DRAFT, with `[placeholders]` for the legal entity, address, grievance contact, backup window, price, liability cap and jurisdiction. They need Chirag's (and ideally a lawyer's) review before launch.
+
+## D68. Feature freeze after M5
+Next changes come from real user feedback. Still open and not features: the real GSTR-2B adapters (waiting for samples), the rules-corpus texts, verification of the legal values, the Kannada/Hindi translations, and live WhatsApp/Resend credentials.
