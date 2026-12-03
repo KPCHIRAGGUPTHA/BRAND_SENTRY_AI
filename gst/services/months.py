@@ -1,6 +1,7 @@
 """Months: board, filing status, figures, and running the checks."""
 from __future__ import annotations
 
+import json
 from datetime import date
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -90,6 +91,44 @@ def board(db, rules: RulesConfig, business: Business, today: date) -> List[Dict[
     return rows
 
 
+def _seal(cipher: FileCipher, value: Optional[dict]) -> Optional[dict]:
+    if value is None:
+        return None
+    return {"enc": cipher.encrypt(json.dumps(value, ensure_ascii=False).encode("utf-8")).decode("ascii")}
+
+
+def _open(cipher: FileCipher, stored: Optional[dict]) -> Optional[dict]:
+    if stored is None:
+        return None
+    if set(stored) == {"enc"}:
+        return json.loads(cipher.decrypt(stored["enc"].encode("ascii")))
+    return stored  # legacy plaintext row (encrypted by encrypt_legacy_figures at startup)
+
+
+def read_figures(month: Optional[Month], cipher: FileCipher) -> Tuple[Optional[dict], Optional[dict]]:
+    """Typed GSTR-3B / GSTR-1 figures, decrypted. Stored Fernet-encrypted like uploads (DECISIONS D58)."""
+    if month is None:
+        return None, None
+    return _open(cipher, month.gstr3b_figures), _open(cipher, month.gstr1_figures)
+
+
+def write_figures(month: Month, cipher: FileCipher, gstr3b: Optional[dict], gstr1: Optional[dict]) -> None:
+    month.gstr3b_figures, month.gstr1_figures = _seal(cipher, gstr3b), _seal(cipher, gstr1)
+
+
+def encrypt_legacy_figures(db, cipher: FileCipher) -> int:
+    """One-off, idempotent: encrypt figures saved before encryption existed. Returns rows changed."""
+    changed = 0
+    for month in db.execute(select(Month)).scalars():
+        for attr in ("gstr3b_figures", "gstr1_figures"):
+            value = getattr(month, attr)
+            if value is not None and set(value) != {"enc"}:
+                setattr(month, attr, _seal(cipher, value))
+                changed += 1
+    db.commit()
+    return changed
+
+
 def parse_figures(gstr3b: Optional[dict], gstr1: Optional[dict]):
     try:
         f3b = parse_gstr3b_manual(gstr3b) if gstr3b else None
@@ -112,7 +151,7 @@ def run_month_checks(db, rules: RulesConfig, cipher: FileCipher, business: Busin
             purchases = parsed.register.documents
         else:
             sales = parsed.register.documents
-    f3b, f1 = parse_figures(month.gstr3b_figures, month.gstr1_figures)
+    f3b, f1 = parse_figures(*read_figures(month, cipher))
     inputs = MonthInputs(
         period=Period.parse(month.period), sales=sales, purchases=purchases, gstr2b=gstr2b, gstr1=f1, gstr3b=f3b,
         gstr1_filed_on=month.gstr1_filed_on, gstr3b_filed_on=month.gstr3b_filed_on,

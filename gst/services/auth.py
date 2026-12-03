@@ -65,12 +65,15 @@ def request_code(db, settings: Settings, clock: Clock, email_backend: EmailBacke
         attempts=0,
     ))
     db.commit()
-    email_backend.send(EmailMessage(
-        to=(email,),
-        subject=f"Your {PRODUCT_NAME} code: {code}",
-        body=(f"Your sign-in code is {code}.\n\nIt works for {settings.otp_ttl_minutes} minutes. "
-              f"If you didn't ask for it, you can ignore this email.\n\n— {PRODUCT_NAME}"),
-    ))
+    try:
+        email_backend.send(EmailMessage(
+            to=(email,),
+            subject=f"Your {PRODUCT_NAME} code: {code}",
+            body=(f"Your sign-in code is {code}.\n\nIt works for {settings.otp_ttl_minutes} minutes. "
+                  f"If you didn't ask for it, you can ignore this email.\n\n— {PRODUCT_NAME}"),
+        ))
+    except Exception as exc:  # provider down or rejecting: tell the user, don't 500
+        raise AuthError("email_unavailable", 503) from exc
 
 
 @dataclass
@@ -113,6 +116,11 @@ def verify_code(db, settings: Settings, clock: Clock, email: str, code: str, ip:
         user = User(email=email, role="owner", locale="en", created_at=now)
         db.add(user)
         db.flush()
+    token = create_session(db, settings, user, now)
+    return LoginResult(user, token, new_user)
+
+
+def create_session(db, settings: Settings, user: User, now) -> str:
     token = new_token()
     db.add(Session(
         user_id=user.id,
@@ -121,7 +129,7 @@ def verify_code(db, settings: Settings, clock: Clock, email: str, code: str, ip:
         expires_at=now + timedelta(days=settings.session_days),
     ))
     db.commit()
-    return LoginResult(user, token, new_user)
+    return token
 
 
 def user_for_token(db, settings: Settings, clock: Clock, token: Optional[str]) -> Optional[Tuple[User, Session]]:

@@ -16,7 +16,7 @@ from gst.parsers.columns import propose_mapping
 from gst.parsers.tables import read_table
 from gst.rules import Period
 from gst.security.crypto import FileCipher
-from gst.services.months import get_month, run_month_checks
+from gst.services.months import get_month, run_month_checks, write_figures
 from gst.services.uploads import store_upload
 from gst.settings import GST_DIR
 
@@ -44,7 +44,7 @@ def load_demo(db, rules, cipher: FileCipher, user: User, today, now, max_bytes: 
     month = get_month(db, business, Period.parse(spec["period"]), create=True, now=now)
     month.gstr1_filed_on = _date(spec.get("gstr1_filed_on"))
     month.gstr3b_filed_on = _date(spec.get("gstr3b_filed_on"))
-    month.gstr1_figures, month.gstr3b_figures = spec.get("gstr1_manual"), spec.get("gstr3b_manual")
+    write_figures(month, cipher, spec.get("gstr3b_manual"), spec.get("gstr1_manual"))
 
     purchases = (DEMO_DIR / spec["purchase_register"]).read_bytes()
     up = store_upload(db, cipher, business_id=business.id, month=month, kind="purchase_register",
