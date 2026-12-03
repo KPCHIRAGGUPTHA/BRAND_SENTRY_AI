@@ -16,10 +16,10 @@ jobs:
         with:
           python-version: '3.11'
           cache: 'pip'
-          cache-dependency-path: 'gst/requirements.txt'
+          cache-dependency-path: 'gst/requirements-dev.txt'
 
       - name: Install GST dependencies
-        run: pip install -r gst/requirements.txt
+        run: pip install -r gst/requirements-dev.txt
 
       - name: Run GST test suite
         run: python -m pytest gst/tests -q
@@ -79,3 +79,62 @@ jobs:
 
       - name: Playwright smoke test (upload -> report -> CA bundle)
         run: python -m pytest gst/tests/e2e -q -m e2e
+
+  gst-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Python dependency audit (pip-audit)
+        run: |
+          pip install pip-audit
+          pip-audit -r gst/requirements.txt --strict
+      - name: JavaScript dependency audit (npm audit)
+        working-directory: gst/web
+        run: npm audit --audit-level=high
+
+  gst-docker:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ns
+          POSTGRES_PASSWORD: ns
+          POSTGRES_DB: ns
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ns" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Build production image
+        run: docker build -f gst/Dockerfile -t notice-shield .
+      - name: Refuses to start without production settings
+        run: |
+          if docker run --rm notice-shield python -c "from gst.settings import load_settings; load_settings()"; then
+            echo "expected a configuration error"; exit 1; fi
+      - name: Boot against Postgres (runs Alembic migrations, seeds the demo account)
+        run: |
+          docker run -d --name ns --network host             -e PORT=8000             -e GST_DATABASE_URL=postgresql://ns:ns@localhost:5432/ns             -e GST_FERNET_KEY=$(python3 -c "import base64,os;print(base64.urlsafe_b64encode(os.urandom(32)).decode())")             -e GST_SECRET_KEY=ci-secret-key-ci-secret-key-ci-secret-key             -e GST_INTERNAL_SECRET=ci-internal-secret-ci-internal-secret             -e GST_PUBLIC_BASE_URL=https://ci.example             -e GST_SEED_DEMO=1 -e GST_DEMO_LOGIN_TOKEN=ci-demo-token             notice-shield
+          for i in $(seq 1 60); do curl -fsS http://localhost:8000/api/v1/health && break; sleep 2; done
+          docker logs ns | tail -20
+      - name: Smoke checks
+        run: |
+          set -e
+          curl -fsS http://localhost:8000/api/v1/health
+          curl -fsS http://localhost:8000/ | grep -q '<div id="root">'
+          curl -sI http://localhost:8000/api/v1/health | grep -i "strict-transport-security"
+          curl -sI http://localhost:8000/api/v1/health | grep -i "content-security-policy"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8000/api/v1/auth/otp/request -H 'content-type: application/json' -d '{"email":"a@b.in"}')" = "403"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/demo-login/ci-demo-token)" = "302"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8000/api/v1/internal/reminders/run -H 'x-internal-secret: ci-internal-secret-ci-internal-secret')" = "200"
+          docker exec ns python -c "from gst.monitoring import scrub_text; print('image ok')"

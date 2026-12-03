@@ -1,0 +1,14 @@
+**/node_modules
+**/__pycache__
+**/*.pyc
+gst/.venv
+gst/.data
+gst/.secrets
+gst/web/dist
+backend
+frontend
+documents
+submission
+test-results
+scratch
+.git

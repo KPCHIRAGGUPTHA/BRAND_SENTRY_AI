@@ -46,3 +46,41 @@ services:
       - type: rewrite
         source: /*
         destination: /index.html
+
+  # ---------------------------------------------------------------------------
+  # Notice Shield (GST v1): one Docker service = API + built web app (same origin).
+  # Secrets marked sync:false are entered in the Render dashboard (see docs/DEPLOY.md).
+  # ---------------------------------------------------------------------------
+  - type: web
+    name: notice-shield
+    runtime: docker
+    dockerfilePath: ./gst/Dockerfile
+    dockerContext: .
+    branch: gst-v1          # switch to main after merging
+    region: singapore       # closest Render region to India
+    plan: free
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: GST_ENV
+        value: production
+      - key: GST_PUBLIC_BASE_URL     # https://<your-domain> (or the onrender.com URL until the domain is ready)
+        sync: false
+      - key: GST_DATABASE_URL        # Neon connection string
+        sync: false
+      - key: GST_FERNET_KEY          # NEVER change or lose (docs/DEPLOY.md → Backups)
+        sync: false
+      - key: GST_SECRET_KEY
+        sync: false
+      - key: GST_INTERNAL_SECRET
+        sync: false
+      - key: GST_EMAIL_BACKEND
+        value: console
+      - key: GST_WA_MODE
+        value: dry_run
+      - key: GST_SEED_DEMO
+        value: "1"
+      - key: GST_DEMO_LOGIN_TOKEN
+        sync: false
+      - key: GST_SENTRY_DSN
+        sync: false
