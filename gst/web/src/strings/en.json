@@ -206,5 +206,19 @@
   "wa.stop_hint": "You can also reply STOP on WhatsApp any time.",
   "wa.dry_run": "Test mode: WhatsApp messages are not sent yet; you'll get email.",
   "wa.ca_title": "WhatsApp copies of overdue reminders",
-  "wa.ca_body": "Get a WhatsApp message when a client's return is overdue (instead of email)."
+  "wa.ca_body": "Get a WhatsApp message when a client's return is overdue (instead of email).",
+  "footer.privacy": "Privacy",
+  "footer.terms": "Terms",
+  "input.err.demo_read_only": "This is the demo account, so uploads and changes are turned off.",
+  "input.err.request_too_large": "This file is bigger than 5 MB.",
+  "input.err.rate_limited": "Too many uploads in an hour. Please wait a bit and try again.",
+  "delete.title": "Delete all my data",
+  "delete.body": "This permanently deletes your business, every month, every uploaded file, typed figures, reports, share links, CA access and WhatsApp settings. It can't be undone. Download anything you need first.",
+  "delete.type": "Type DELETE to confirm",
+  "delete.button": "Delete everything",
+  "delete.done": "Your data has been deleted.",
+  "delete.demo": "The demo account can't be deleted.",
+  "legal.draft": "DRAFT — not yet reviewed. Not legal advice.",
+  "legal.back": "← Back",
+  "login.err.email_unavailable": "We couldn't send the email just now. Please try again in a few minutes."
 }

@@ -118,3 +118,12 @@ a.btn.secondary { display: block; }
 /* M4b */
 .consent { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0 4px; font-size: 15px; line-height: 1.4; cursor: pointer; }
 .consent input { width: 22px; height: 22px; flex: 0 0 22px; margin-top: 1px; }
+
+/* M5 */
+.legal h2 { font-size: 17px; margin: 18px 0 6px; }
+.legal ul { padding-left: 20px; }
+.legal li { margin: 4px 0; }
+.draft { background: var(--yellow-bg); color: #6b4300; border-radius: 8px; padding: 8px 10px; font-weight: 700; font-size: 14px; }
+.card.danger { border: 2px solid var(--red-bg); }
+.btn.danger { background: var(--red); color: #fff; }
+footer.disclaimer a { color: var(--muted); }

@@ -11,6 +11,7 @@ import MonthScreen from './screens/MonthScreen';
 import Onboarding from './screens/Onboarding';
 import Settings from './screens/Settings';
 import SharePage from './screens/SharePage';
+import { Privacy, Terms } from './screens/Legal';
 import Welcome from './screens/Welcome';
 
 function homeFor(me: Me): string {
@@ -49,9 +50,17 @@ export default function App() {
   const [screen, ...rest] = route.parts;
   const signOut = async () => { await api.logout(); setMe(null); go('login'); };
 
-  // Public share links work without signing in.
-  if (screen === 's' && rest[0]) return <div className="app"><SharePage token={rest[0]} /><p className="disclaimer">{t('app.disclaimer')}</p></div>;
-  if (me === undefined) return <div className="app"><p className="muted">{t('common.loading')}</p></div>;
+  const footer = (
+    <footer className="disclaimer">
+      <p>{t('app.disclaimer')}</p>
+      <p><a href="#/privacy">{t('footer.privacy')}</a> · <a href="#/terms">{t('footer.terms')}</a></p>
+    </footer>
+  );
+  // Public pages work without signing in.
+  if (screen === 's' && rest[0]) return <div className="app"><SharePage token={rest[0]} />{footer}</div>;
+  if (screen === 'privacy') return <div className="app"><Privacy />{footer}</div>;
+  if (screen === 'terms') return <div className="app"><Terms />{footer}</div>;
+  if (me === undefined) return <div className="app"><p className="muted">{t('common.loading')}</p>{footer}</div>;
 
   const accepting = screen === 'ca' && rest[0] === 'accept' && rest[1];
   let body: JSX.Element;
@@ -90,7 +99,7 @@ export default function App() {
         </div>
       )}
       {body}
-      <p className="disclaimer">{t('app.disclaimer')}</p>
+      {footer}
     </div>
   );
 }

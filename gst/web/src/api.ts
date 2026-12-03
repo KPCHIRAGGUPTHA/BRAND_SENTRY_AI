@@ -80,7 +80,8 @@ function withScope(path: string, scoped: boolean): string {
 export function downloadUrl(path: string): string { return withScope(path, true); }
 
 async function call<T>(method: string, path: string, body?: unknown, opts: { form?: FormData; scoped?: boolean } = {}): Promise<T> {
-  const init: RequestInit = { method, credentials: 'same-origin', headers: {} };
+  // X-Requested-With is the CSRF check: the server rejects state-changing calls without it.
+  const init: RequestInit = { method, credentials: 'same-origin', headers: { 'X-Requested-With': 'notice-shield' } };
   if (opts.form) init.body = opts.form;
   else if (body !== undefined) {
     init.body = JSON.stringify(body);
@@ -130,5 +131,6 @@ export const api = {
   caAccept: (token: string) => call<{ business_id: number; business_name: string }>('POST', `/ca/accept/${token}`, undefined, unscoped),
   whatsapp: () => call<WhatsAppState>('GET', '/me/whatsapp', undefined, unscoped),
   setWhatsapp: (body: { phone?: string; opt_in: boolean; consent?: boolean }) => call<WhatsAppState>('PUT', '/me/whatsapp', body, unscoped),
+  deleteAccount: () => call<{ deleted: boolean }>('DELETE', '/me', { confirm: 'DELETE' }, unscoped),
   caClients: () => call<{ clients: ClientRow[] }>('GET', '/ca/clients', undefined, unscoped),
 };
